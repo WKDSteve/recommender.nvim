@@ -23,10 +23,9 @@
 
 > Part of the [wkd](https://wkdsteve.github.io/wkd/) family — see this plugin's [page](https://wkdsteve.github.io/wkd/p/recommender/) on the site.
 
-Finds the repetition in your code and offers to do something about it. It
-reads a buffer — or a wider scope — for dotted chains repeated often enough to
-be worth aliasing, and puts the suggestions in a float you can act on without
-leaving it. Pure Neovim, no external tooling.
+Finds dotted chains that repeat often enough in a buffer or a wider scope to be
+worth an alias, and shows the suggestions in a float where they can be applied.
+Pure Neovim, no external tools.
 
 ---
 
