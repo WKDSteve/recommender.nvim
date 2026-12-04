@@ -1,10 +1,9 @@
 # Workflow — getting real use out of recommender.nvim day to day
 
 Every feature here is documented on its own elsewhere ([Commands](commands.md),
-[Configuration](configuration.md), [BINDINGS.md](BINDINGS.md)). This is the
-different question: once you've written the same `vim.api.nvim_...` call for
-the fifth time in a session, what do you actually press, and what's worth
-knowing before you do.
+[Configuration](configuration.md), [BINDINGS.md](BINDINGS.md)). This page
+shows the usual sequence of keys when the same call repeats in a buffer, and
+what is worth knowing before using them.
 
 ## The default loop: `<leader>lr`, look, `A`
 
