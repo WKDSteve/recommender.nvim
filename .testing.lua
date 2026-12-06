@@ -39,7 +39,8 @@ return {
       "doc",
     },
     -- sheets_spec.lua: every test sheet (TESTS/sheets/) runs in a child editor.
-    spawn = { "nvim" },
+    -- pty_replace_alias_spec.lua: `wsl`, `tmux` (and `sh` for the fzf probe on Linux) run the real fzf-lua window.
+    spawn = { "nvim", "wsl", "tmux", "sh" },
   },
   -- gated: a failed conformance check makes `scripts/test.sh conformance` exit 1 (docs/CONFORMANCE.md of testing.nvim)
   conformance = { gate = true },

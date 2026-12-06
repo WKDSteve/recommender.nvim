@@ -50,6 +50,7 @@ misleading failures.
 | `rendering_spec.lua` | `float/rendering.lua`'s pure item-building half (`_internal.build_item`): the "detailed" vs. "compact" `float_layout`s, and the byte-offset highlight spans for the arrow glyph/chain/count/alias |
 | `float_keymaps_spec.lua` | `float/keymaps.lua`'s pure window-selection helpers (`_internal.is_normal_window`, `_internal.find_target_window`): the source_win → alternate window → first-normal-window-in-the-list fallback chain |
 | `float_on_select_spec.lua` | what `<CR>` does in replace mode (`float/keymaps.lua`'s `make_on_select`): the real regex/python alias drives `:Replace chain name %`, the javascript and perf aliases and a missing `:Replace` get the plain insert; the `--replace` help text names those exclusions |
+| `pty_replace_alias_spec.lua` | replace mode end to end in a real Neovim in tmux (WSL on Windows) with replacer.nvim, pickers.nvim and the real fzf-lua window (editor: `TESTS/pty/init.lua`): fzf-lua `winopts.split = "enew"`, the `<C-f>` filter between two pickers and fzf-tmux (apply and `<Esc>`) each insert the declaration once or nothing, and leave no watcher armed. A reported `n/a` without tmux, fzf/fzf-tmux on the host of tmux, or a checkout of fzf-lua, pickers.nvim, replacer.nvim, lib.nvim and ui.nvim |
 
 Adding one: write `TESTS/<name>_spec.lua` returning
 `function(H) ... end`; testing.nvim discovers it by the `_spec.lua` suffix. `H` is the harness —
