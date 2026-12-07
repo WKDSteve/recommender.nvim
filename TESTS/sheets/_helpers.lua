@@ -257,3 +257,35 @@ function _G.apply(old, new)
     vim.api.nvim_buf_set_lines(_G.picker_source, 0, -1, false, lines)
   end)
 end
+
+---Put plugins only a `-live` sheet loads (replacer.nvim, telescope.nvim, plenary.nvim) on the runtimepath; false
+---when one is missing. Looked up in $<NAME>_DIR, .deps/<name> and a sibling of the project root, and where lazy.nvim
+---installed it on this machine (stdpath() is the child's sandbox, so that folder comes from the environment).
+---Free of side effects but the runtimepath, so a sheet's `requires` may call it.
+---@param ... string
+---@return boolean
+function _G.add_live(...)
+  local root = vim.env.RECOMMENDER_SHEET_ROOT or vim.fn.getcwd()
+  vim.env.RECOMMENDER_SHEET_ROOT = root
+  local data = vim.env.LOCALAPPDATA and (vim.env.LOCALAPPDATA .. "/nvim-data") or "~/.local/share/nvim"
+  for _, name in ipairs({ ... }) do
+    local env = vim.env[(name:upper():gsub("[^%w]", "_")) .. "_DIR"]
+    local hit
+    for _, dir in ipairs({
+      env or "",
+      root .. "/.deps/" .. name,
+      vim.fs.dirname(root) .. "/" .. name,
+      vim.fn.expand(data) .. "/lazy/" .. name,
+    }) do
+      if dir ~= "" and vim.fn.isdirectory(dir .. "/lua") == 1 then
+        hit = vim.fs.normalize(vim.fn.fnamemodify(dir, ":p"))
+        break
+      end
+    end
+    if not hit then
+      return false
+    end
+    vim.opt.rtp:append(hit)
+  end
+  return true
+end

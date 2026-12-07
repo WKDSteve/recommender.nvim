@@ -53,10 +53,11 @@ return {
     { lua = "vim.wait(100)" },
     { expect = "_G.eq(vim.api.nvim_buf_line_count(_G.source), #_G.sample())", note = "inserts nothing anywhere" },
   },
+  -- Telescope (confirm, cancel, <C-a> yes/no, <C-r>): rec-replace-telescope-live.sheet.lua with the real
+  -- replacer.nvim. fzf <C-a> yes and fzf-tmux cancel: TESTS/pty_replace_alias_spec.lua in a real terminal.
   manual = {
-    "With the real replacer.nvim and engine = telescope: the prompt appears, a confirmed replace gets the declaration after it, a cancelled one leaves the buffer",
-    "The same with engine = fzf",
-    "Apply-all (<C-a>) with both engines: Yes inserts the declaration after the replace, No inserts nothing",
-    "Replace-and-reopen (<C-r>) on 3+ matches with both engines: no declaration while a picker is open, no skipped match, the declaration once the last one closes",
+    "With the real replacer.nvim and engine = fzf: a confirmed single replace (<CR>) gets the declaration after it",
+    "Apply-all (<C-a>) with engine = fzf: No inserts nothing",
+    "Replace-and-reopen (<C-r>) on 3+ matches with engine = fzf: no declaration while a picker is open, no skipped match, the declaration once the last one closes",
   },
 }
