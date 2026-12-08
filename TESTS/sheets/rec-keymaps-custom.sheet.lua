@@ -14,7 +14,7 @@ return {
     { expect = [[_G.bound("<leader>zr")]], note = "the new key" },
     { expect = [[not _G.bound("<leader>lrr")]], note = "the old one is gone" },
     { expect = [[not _G.bound("<leader>lrp")]], note = "python: absent" },
-    { expect = [[_G.bound("<leader>lr") and _G.bound("<leader>lrt")]], note = "the others stay" },
+    { expect = [[_G.bound("<leader>lra") and _G.bound("<leader>lrt")]], note = "the others stay" },
     { keys = "<leader>zr" },
     { wait = "_G.open_float()", note = "runs the regex analyzer" },
   },

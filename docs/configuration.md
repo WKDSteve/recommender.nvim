@@ -108,7 +108,7 @@ the `<leader>lr` group automatically — no extra config needed. Full cheatsheet
 
 | Key | Command | Description |
 |-----|---------|-------------|
-| `<leader>lr`  | `:Recommender`              | Open with configured defaults |
+| `<leader>lra` | `:Recommender`              | Open with configured defaults |
 | `<leader>lR`  | `:Recommender -r`           | Open in replace mode |
 | `<leader>lrr` | `:Recommender regex`        | Force regex analyzer |
 | `<leader>lrt` | `:Recommender treesitter`   | Force treesitter analyzer |

@@ -103,7 +103,7 @@ function M.check()
 
   if cfg.keymaps ~= false then
     vim.health.ok(
-      "keymaps enabled (default) — <leader>lr, <leader>lR, <leader>lrr, <leader>lrt, <leader>lrj, "
+      "keymaps enabled (default) — <leader>lra, <leader>lR, <leader>lrr, <leader>lrt, <leader>lrj, "
         .. "<leader>lrp, <leader>lrh, <leader>lrc bound"
     )
   else

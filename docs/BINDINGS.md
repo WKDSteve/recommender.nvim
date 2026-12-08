@@ -28,7 +28,7 @@ A misspelled action name is reported rather than silently binding nothing.
 
 | lhs | mode | action | desc |
 | --- | --- | --- | --- |
-| `<leader>lr`  | n | `:Recommender`             | Open with configured defaults |
+| `<leader>lra` | n | `:Recommender`             | Open with configured defaults |
 | `<leader>lR`  | n | `:Recommender -r`          | Open in replace mode |
 | `<leader>lrr` | n | `:Recommender regex`       | Force regex analyzer |
 | `<leader>lrt` | n | `:Recommender treesitter`  | Force treesitter analyzer |
@@ -38,11 +38,15 @@ A misspelled action name is reported rather than silently binding nothing.
 | `<leader>lrc` | n | `:Recommender -c`          | Project-wide (cwd) scope |
 
 **A count sets the threshold.** `3<leader>lrr` runs the regex analyzer with
-`--threshold=3`; `12<leader>lr` uses the configured analyzer with threshold
+`--threshold=3`; `12<leader>lra` uses the configured analyzer with threshold
 12. Without a count every mapping behaves exactly as before. On
 `<leader>lrh` a count overrides its built-in 5 — that key is kept for muscle
 memory, though `5<leader>lrr` now says the same thing without a dedicated
 mapping.
+
+Changed 2026-12-08: `run` moved from `<leader>lr` to `<leader>lra`. On the
+bare prefix it waited `timeoutlen` in front of every `<leader>lr…` key; no
+default key is now the start of another one.
 
 This is why the mappings are Lua functions rather than `<cmd>…<cr>` strings:
 a `<cmd>` mapping swallows the count prefix, with no way to read it back.

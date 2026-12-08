@@ -6,7 +6,7 @@ return {
   {
     id = "rec.float",
     title = ":Recommender opens a float of the chains worth an alias; Enter or A inserts the declaration, y yanks it",
-    surface = { "command:Recommender", "binding:<leader>lr" },
+    surface = { "command:Recommender", "binding:<leader>lra" },
     docs = "docs/FEATURES.md",
   },
   {

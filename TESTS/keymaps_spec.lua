@@ -49,7 +49,21 @@ return function(H)
     return nil
   end
 
-  H.eq(by_name(defaults, "run").lhs, "<leader>lr", "run's default lhs")
+  H.eq(by_name(defaults, "run").lhs, "<leader>lra", "run's default lhs")
+
+  -- A key that starts a longer key waits 'timeoutlen' before it fires;
+  -- `run` on bare `<leader>lr` did that in front of every `<leader>lr?`.
+  local clashes = {}
+  for _, a in ipairs(defaults) do
+    for _, b in ipairs(defaults) do
+      if type(a.lhs) == "string" and type(b.lhs) == "string" and a.lhs ~= b.lhs then
+        if b.lhs:sub(1, #a.lhs) == a.lhs then
+          clashes[#clashes + 1] = a.lhs .. " < " .. b.lhs
+        end
+      end
+    end
+  end
+  H.eq(table.concat(clashes, ", "), "", "no default key is the start of another one")
   H.eq(by_name(defaults, "regex").lhs, "<leader>lrr", "regex's default lhs")
   H.ok(by_name(defaults, "run").bound, "keymaps = true binds the defaults")
 
@@ -60,7 +74,7 @@ return function(H)
   local overridden = keymaps.bind({ regex = "<leader>zr" })
   H.eq(by_name(overridden, "regex").lhs, "<leader>zr", "an override table moves exactly the named action")
   H.ok(by_name(overridden, "run").bound, "...and leaves every other action on its default")
-  H.eq(by_name(overridden, "run").lhs, "<leader>lr", "including its lhs")
+  H.eq(by_name(overridden, "run").lhs, "<leader>lra", "including its lhs")
 
   local one_disabled = keymaps.bind({ regex = false })
   H.falsy(by_name(one_disabled, "regex").lhs, "false for one action drops just that key")

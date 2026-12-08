@@ -22,7 +22,7 @@ return {
       _G.write("x.js", { "foo.bar(1)", "foo.bar(2)", "foo.bar(3)" })
       _G.write("x.py", { "os.path(1)", "os.path(2)", "os.path(3)" })]],
     },
-    { keys = "<leader>lr" },
+    { keys = "<leader>lra" },
     { wait = "_G.open_float()", note = "run" },
     { expect = [[_G.eq(_G.shown(), "alpha.one ghost.chain")]], note = "the default analyzer" },
     { keys = "q" },

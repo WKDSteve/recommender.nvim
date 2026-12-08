@@ -20,7 +20,7 @@
 --- Per-action overrides for the global keys. Each is an lhs, a list of them,
 --- or `false` to drop that one; anything unset keeps its default.
 ---@class Recommender.Keymaps
----@field run?            string|string[]|false  default `<leader>lr`
+---@field run?            string|string[]|false  default `<leader>lra`
 ---@field replace?        string|string[]|false  default `<leader>lR`
 ---@field regex?          string|string[]|false  default `<leader>lrr`
 ---@field treesitter?     string|string[]|false  default `<leader>lrt`

@@ -64,7 +64,7 @@ function M.bind(user)
       "cwd",
     },
     actions = {
-      run = { default = "<leader>lr", rhs = run(""), desc = "run" },
+      run = { default = "<leader>lra", rhs = run(""), desc = "run" },
       replace = { default = "<leader>lR", rhs = run("-r"), desc = "replace mode" },
       regex = { default = "<leader>lrr", rhs = run("regex"), desc = "regex analyzer" },
       treesitter = {

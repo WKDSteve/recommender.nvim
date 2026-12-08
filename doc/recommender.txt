@@ -204,7 +204,7 @@ times but is blacklisted will never appear.
 When `true`, the following global normal-mode keymaps are installed by
 `setup()`:
 
-  `<leader>lr`   `:Recommender`
+  `<leader>lra`  `:Recommender`
   `<leader>lR`   `:Recommender -r`  (replace mode)
   `<leader>lrr`  `:Recommender regex`
   `<leader>lrt`  `:Recommender treesitter`
