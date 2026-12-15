@@ -278,6 +278,28 @@ return function(H)
     H.eq(table.concat(api.nvim_buf_get_lines(target_buf, 0, -1, false), "|"), "x", "nothing inserted on cancel")
   end
 
+  -- Apply-all moves the cursor: the declaration still lands above the cursor line of before :Replace ---------
+  for _, ft in ipairs(BACKENDS) do
+    local before = {}
+    for n = 1, 6 do
+      before[n] = ("local v%d = alpha.one(%d)"):format(n, n)
+    end
+    local target_win, target_buf = target(before)
+    api.nvim_win_set_cursor(target_win, { 1, 0 })
+    local snapshot = api.nvim_buf_get_lines(target_buf, 0, -1, false)
+    local prompt_win = open_prompt(ft)
+    fa.register_replace_finish(target_win, snapshot, "local one = alpha.one", opts)
+    api.nvim_win_close(prompt_win, true)
+    for n = 1, 6 do
+      api.nvim_buf_set_lines(target_buf, n - 1, n, false, { ("local v%d = one(%d)"):format(n, n) })
+    end
+    api.nvim_win_set_cursor(target_win, { 4, 2 })
+    H.wait_until(function()
+      return #api.nvim_buf_get_lines(target_buf, 0, -1, false) == 7
+    end, ft .. ": the declaration is inserted")
+    H.eq(api.nvim_buf_get_lines(target_buf, 0, 1, false)[1], "local one = alpha.one", ft .. ": as line 1")
+  end
+
   -- Target window already gone by the time the prompt closes -----------------
   do
     vim.cmd("silent! only")

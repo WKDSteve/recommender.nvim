@@ -9,11 +9,9 @@
 -- terminal in TESTS/pty_replace_alias_spec.lua (a headless fzf lists nothing). replacer.nvim, telescope.nvim and
 -- plenary.nvim come from $<NAME>_DIR, .deps, siblings or what lazy.nvim installed; a reported skip without them, or
 -- without rg. No feature: it runs only where they are installed.
--- The declaration lands at the cursor. After <C-a> or <C-r> replacer has moved the cursor, so it can land below the
--- first use (bug recommender.nvim/replace-modus-deklaration-landet-nach-apply-all-unter-der);
--- those paths check DECL_ANY until the fix, then DECL.
+-- The declaration lands above the cursor line of before :Replace, also after <C-a> or <C-r> moved the cursor (bug
+-- recommender.nvim/replace-modus-deklaration-landet-nach-apply-all-unter-der): every path checks DECL, line 1.
 local DECL = [[vim.api.nvim_buf_get_lines(_G.source, 0, 1, false)[1] == "local one = alpha.one"]]
-local DECL_ANY = [[vim.tbl_contains(vim.api.nvim_buf_get_lines(_G.source, 0, -1, false), "local one = alpha.one")]]
 local PROMPT = [[vim.bo.filetype == "TelescopePrompt"]]
 -- how many lines still call alpha.one, and how many call the alias
 local LEFT = [[#vim.tbl_filter(function(l) return l:find("= alpha.one(", 1, true) ~= nil end,
@@ -92,7 +90,7 @@ local parts = {
     { wait = [[_G.has(_G.text(vim.api.nvim_get_current_buf()), "6")]], timeout = 5000, note = "the question" },
     { lua = "vim.wait(700)", note = "kit.ask takes hotkeys after 500 ms" },
     { input = "y" },
-    { wait = DECL_ANY, timeout = 10000, note = "the declaration after the replace" },
+    { wait = DECL, timeout = 10000, note = "the declaration after the replace" },
     { expect = ALIASED .. " == 6 and " .. LEFT .. " == 0", note = "all six replaced" },
     no_watcher(),
   },
@@ -126,7 +124,7 @@ for i = 1, 6 do
     note = ("<C-r> %d replaced its match"):format(i),
   }
 end
-reopen[#reopen + 1] = { wait = DECL_ANY, timeout = 10000, note = "the declaration once the last picker closed" }
+reopen[#reopen + 1] = { wait = DECL, timeout = 10000, note = "the declaration once the last picker closed" }
 reopen[#reopen + 1] = {
   expect = [[not table.concat(_G.notes, " | "):find("skipped", 1, true)]],
   note = "no match skipped for changed content",

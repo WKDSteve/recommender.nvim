@@ -101,6 +101,74 @@ local function buf_changed(buf, snapshot)
   return false
 end
 
+---Namespace of the mark that holds the cursor line of before :Replace.
+local NS = api.nvim_create_namespace("recommender_replace_anchor")
+
+---@class Recommender.ReplaceAnchor
+---@field buf integer The target buffer when :Replace was dispatched.
+---@field mark integer|nil Extmark on the cursor line of before :Replace (follows lines added or removed above it).
+---@field snapshot string[] The buffer before :Replace.
+
+---@internal
+---Remember where the declaration goes: the cursor line of `target_win` before :Replace runs. Apply-all and every
+---reopen of the picker leave the cursor somewhere else, so the line is held by an extmark rather than read later.
+---@param target_win integer
+---@param snapshot string[]
+---@return Recommender.ReplaceAnchor|nil
+local function anchor_at_cursor(target_win, snapshot)
+  if not api.nvim_win_is_valid(target_win) then
+    return nil
+  end
+  local buf = api.nvim_win_get_buf(target_win)
+  local row = api.nvim_win_get_cursor(target_win)[1] - 1
+  local ok, mark = pcall(api.nvim_buf_set_extmark, buf, NS, row, 0, { right_gravity = false })
+  return { buf = buf, mark = ok and mark or nil, snapshot = snapshot }
+end
+
+---@internal
+---Insert `alias_text` as its own line into `target_win`: above the cursor line of before :Replace, or above the
+---first line :Replace changed when that comes earlier -- the declaration must precede every use it now serves.
+---The cursor goes to the declaration, as `nvim_put` would have left it.
+---@param target_win integer
+---@param anchor Recommender.ReplaceAnchor|nil
+---@param alias_text string
+---@return nil
+local function insert_alias(target_win, anchor, alias_text)
+  api.nvim_set_current_win(target_win)
+  local buf = api.nvim_win_get_buf(target_win)
+  if not anchor or anchor.buf ~= buf or not api.nvim_buf_is_valid(buf) then
+    api.nvim_put({ alias_text }, "l", false, true)
+    return
+  end
+  local row = api.nvim_win_get_cursor(target_win)[1] - 1
+  if anchor.mark then
+    local pos = api.nvim_buf_get_extmark_by_id(buf, NS, anchor.mark, {})
+    if pos[1] then
+      row = pos[1]
+    end
+    pcall(api.nvim_buf_del_extmark, buf, NS, anchor.mark)
+  end
+  local lines = api.nvim_buf_get_lines(buf, 0, -1, false)
+  for i = 1, math.min(#lines, #anchor.snapshot, row) do
+    if lines[i] ~= anchor.snapshot[i] then
+      row = i - 1
+      break
+    end
+  end
+  api.nvim_buf_set_lines(buf, row, row, false, { alias_text })
+  api.nvim_win_set_cursor(target_win, { row + 1, 0 })
+end
+
+---@internal
+---Drop the anchor of a watcher that ends without inserting.
+---@param anchor Recommender.ReplaceAnchor|nil
+---@return nil
+local function drop_anchor(anchor)
+  if anchor and anchor.mark and api.nvim_buf_is_valid(anchor.buf) then
+    pcall(api.nvim_buf_del_extmark, anchor.buf, NS, anchor.mark)
+  end
+end
+
 ---Arm the one-shot watcher that inserts `alias_text` into `target_win` once
 ---:Replace's picker (Telescope or fzf-lua) closed and the buffer changed.
 ---
@@ -126,6 +194,7 @@ function M.register_replace_heuristic(target_win, buf_snapshot, alias_text, opts
   local gen = current_gen
   local done = false
   local seen_picker = false
+  local anchor = anchor_at_cursor(target_win, buf_snapshot)
 
   local function finish()
     done = true
@@ -146,8 +215,7 @@ function M.register_replace_heuristic(target_win, buf_snapshot, alias_text, opts
       return false
     end
     finish()
-    api.nvim_set_current_win(target_win)
-    api.nvim_put({ alias_text }, "l", false, true)
+    insert_alias(target_win, anchor, alias_text)
     return true
   end
 
@@ -162,6 +230,7 @@ function M.register_replace_heuristic(target_win, buf_snapshot, alias_text, opts
     end
     if not insert_if_changed() then
       finish() -- :Replace was cancelled, the buffer is unchanged
+      drop_anchor(anchor)
     end
   end
 
@@ -190,6 +259,7 @@ function M.register_replace_heuristic(target_win, buf_snapshot, alias_text, opts
       return -- :Replace applied without a picker
     end
     finish()
+    drop_anchor(anchor)
     local msg = string.format(
       "replace mode: :Replace opened no picker this plugin recognises (supported: Telescope, fzf-lua) "
         .. "or found no matches -- alias not inserted: %s",
@@ -226,13 +296,15 @@ end
 ---armed only until the next watcher supersedes it.
 ---@param event string
 ---@param target_win integer
+---@param buf_snapshot string[]
 ---@param alias_text string
 ---@param opts { old?: string }
 ---@return nil
-local function watch_done_signal(event, target_win, alias_text, opts)
+local function watch_done_signal(event, target_win, buf_snapshot, alias_text, opts)
   local group = autocmd.group("RecommenderNvimReplaceInsert", true)
   current_gen = current_gen + 1
   local gen = current_gen
+  local anchor = anchor_at_cursor(target_win, buf_snapshot)
 
   autocmd.create("User", function(args)
     if gen ~= current_gen then
@@ -244,10 +316,10 @@ local function watch_done_signal(event, target_win, alias_text, opts)
     end
     pcall(api.nvim_del_augroup_by_id, group)
     if data.applied ~= true or not api.nvim_win_is_valid(target_win) then
+      drop_anchor(anchor)
       return
     end
-    api.nvim_set_current_win(target_win)
-    api.nvim_put({ alias_text }, "l", false, true)
+    insert_alias(target_win, anchor, alias_text)
   end, { group = group, pattern = event })
 end
 
@@ -267,7 +339,7 @@ function M.register_replace_finish(target_win, buf_snapshot, alias_text, opts)
   opts = opts or {}
   local event = opts.signal ~= false and (M.done_event() or (opts.signal and "ReplacerDone")) or nil
   if event then
-    return watch_done_signal(event, target_win, alias_text, opts)
+    return watch_done_signal(event, target_win, buf_snapshot, alias_text, opts)
   end
   return M.register_replace_heuristic(target_win, buf_snapshot, alias_text, opts)
 end

@@ -102,6 +102,43 @@ return function(H)
     H.falsy(armed(), "fallback: the start timeout disarmed it")
   end
 
+  -- Apply-all (and <C-r> to the last match) leave the cursor elsewhere: the declaration still goes above the
+  -- cursor line of before :Replace, never under the first use ---------------------------------------------------
+  do
+    local before = {}
+    for n = 1, 6 do
+      before[n] = ("local v%d = alpha.one(%d)"):format(n, n)
+    end
+    local win, buf = target(before)
+    api.nvim_win_set_cursor(win, { 1, 0 })
+    fa.register_replace_finish(win, vim.deepcopy(before), "local one = alpha.one", { signal = true, old = "alpha.one" })
+    for n = 1, 6 do
+      api.nvim_buf_set_lines(buf, n - 1, n, false, { ("local v%d = one(%d)"):format(n, n) })
+    end
+    api.nvim_win_set_cursor(win, { 3, 4 }) -- where replacer's apply-all left it
+    fire({ reason = "applied", applied = true, files = 1, spots = 6, old = "alpha.one", new = "one" })
+    local got = api.nvim_buf_get_lines(buf, 0, 2, false)
+    H.eq(got[1], "local one = alpha.one", "signal: the declaration is line 1, above every use")
+    H.eq(got[2], "local v1 = one(1)", "signal: the first use follows it")
+    H.eq(api.nvim_win_get_cursor(win)[1], 1, "signal: the cursor is on the declaration")
+  end
+
+  -- The cursor of before :Replace stood below the first use: the declaration goes above the first changed line ---
+  do
+    local before = { "local a = vim.fn.x()", "-- gap", "local b = vim.fn.y()" }
+    local win, buf = target(before)
+    api.nvim_win_set_cursor(win, { 3, 0 })
+    fa.register_replace_finish(win, vim.deepcopy(before), "local fn = vim.fn", { signal = true, old = "vim.fn" })
+    api.nvim_buf_set_lines(buf, 0, 1, false, { "local a = fn.x()" })
+    api.nvim_buf_set_lines(buf, 2, 3, false, { "local b = fn.y()" })
+    fire({ reason = "applied", applied = true, files = 1, spots = 2, old = "vim.fn", new = "fn" })
+    H.eq(
+      lines_of(buf),
+      "local fn = vim.fn|local a = fn.x()|-- gap|local b = fn.y()",
+      "signal: above the first replaced use, not at the cursor line below it"
+    )
+  end
+
   for _, buf in ipairs(created) do
     pcall(api.nvim_buf_delete, buf, { force = true })
   end

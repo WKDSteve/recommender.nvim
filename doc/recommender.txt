@@ -399,7 +399,12 @@ Enabled with `-r` or `--replace`. When `Enter` is pressed in the float:
    by replace-and-reopen, or the apply-all confirmation, is waited for.
    Cancelled: nothing is inserted. No recognised picker within 5 seconds and
    no change: a warning says the alias was not inserted.
-4. After the replace, the `local alias = chain` declaration is inserted.
+4. After the replace, the `local alias = chain` declaration is inserted as its
+   own line above the line the cursor was on before `:Replace` ran -- or above
+   the first line `:Replace` changed, when that one comes earlier -- so it
+   precedes every use it serves. This holds after apply-all (`<C-a>`) and
+   after replace-and-reopen (`<C-r>`) too, which leave the cursor elsewhere.
+   The cursor ends on the declaration.
 
 If `:Replace` is not available, replace mode falls back to a plain alias
 insert (same as normal mode). The same happens when the suggestion is not an
