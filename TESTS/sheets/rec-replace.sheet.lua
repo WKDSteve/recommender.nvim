@@ -55,9 +55,7 @@ return {
   },
   -- Telescope (confirm, cancel, <C-a> yes/no, <C-r>): rec-replace-telescope-live.sheet.lua with the real
   -- replacer.nvim. fzf <C-a> yes and fzf-tmux cancel: TESTS/pty_replace_alias_spec.lua in a real terminal.
-  manual = {
-    "With the real replacer.nvim and engine = fzf: a confirmed single replace (<CR>) gets the declaration after it",
-    "Apply-all (<C-a>) with engine = fzf: No inserts nothing",
-    "Replace-and-reopen (<C-r>) on 3+ matches with engine = fzf: no declaration while a picker is open, no skipped match, the declaration once the last one closes",
-  },
+  -- the real replacer.nvim on telescope and on fzf (confirm, cancel, <C-a>, <C-r>) is rec.replace-telescope-live and
+  -- rec.replace-fzf-pty
+  manual = {},
 }

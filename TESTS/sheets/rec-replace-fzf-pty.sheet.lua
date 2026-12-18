@@ -112,6 +112,27 @@ local parts = {
   },
 }
 
+-- <C-r> six times: every press replaces the match under the cursor and reopens the picker
+parts[#parts + 1] = start("replace and reopen")
+local reopen = {}
+for i = 1, 6 do
+  if i > 1 then
+    reopen[#reopen + 1] = { see = "Select matches>", timeout = 45000, note = ("picker %d"):format(i) }
+  end
+  reopen[#reopen + 1] = { expect = "not (" .. DECL_ANY .. ")", note = ("no declaration while picker %d is open"):format(i) }
+  reopen[#reopen + 1] = { keys = "<C-r>", timeout = 15000 }
+  reopen[#reopen + 1] = {
+    wait = ALIASED .. (" == %d"):format(i),
+    timeout = 15000,
+    note = ("<C-r> %d replaced its match"):format(i),
+  }
+end
+reopen[#reopen + 1] = { wait = DECL_ANY, timeout = 15000, note = "the declaration once the last picker closed" }
+reopen[#reopen + 1] = { expect = LEFT .. " == 0", note = "no match skipped" }
+reopen[#reopen + 1] = { wait = NO_FZF, timeout = 15000, note = "fzf is gone" }
+reopen[#reopen + 1] = no_watcher()
+parts[#parts + 1] = reopen
+
 local steps = {}
 for i_part = 1, #parts do
   local part = parts[i_part]
@@ -122,7 +143,7 @@ end
 
 return {
   id = "rec.replace-fzf-pty",
-  title = "recommender.nvim: replace mode with the real replacer.nvim in fzf's terminal: confirm, cancel, <C-a> yes/no",
+  title = "recommender.nvim: replace mode with the real replacer.nvim in fzf's terminal: confirm, cancel, <C-a> yes/no, <C-r>",
   task = "recommender.nvim/pty-blatt-replace-ueber-fzf-lua-im-echten-terminal",
   engine = "pty",
   sizes = { { rows = 40, cols = 140 } },
