@@ -24,6 +24,7 @@
 --- `nvim_buf_get_changedtick` and what the count depends on in the config, so
 --- it is recomputed exactly once per edit or `setup()` and never between them.
 
+---@class Recommender.Statusline : Lib.Statusline.Provider
 local M = {}
 
 ---@type table<integer, { tick: integer, count: integer, analyzer: string?, threshold: integer?, aliases: table?, blacklist: table? }>
