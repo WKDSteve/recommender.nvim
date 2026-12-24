@@ -113,7 +113,9 @@ function M.check()
   if vim.fn.exists(":Replace") == 2 then
     vim.health.ok(":Replace command found (replace mode fully functional)")
   else
-    vim.health.info(":Replace command not found — replace mode (-r) falls back to a plain alias insert")
+    vim.health.info(
+      ":Replace command not found (replacer.nvim provides it) — replace mode (-r) falls back to a plain alias insert"
+    )
   end
 end
 
