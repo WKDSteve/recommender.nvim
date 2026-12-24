@@ -119,10 +119,10 @@ reads run through `vim.uv`/`vim.schedule` in small increments instead of one
 blocking pass, so `:Recommender cwd`/`path` never freezes the editor,
 however large the tree or however many files `cwd_max_files` lets through —
 this matters most for `perf` run project-wide, since it's the one analyzer
-people reach for over a whole config or codebase rather than one buffer. A
-second scan (another invocation, or the ignore/un-ignore keys re-running the
-current one) cancels whichever scan is still in flight rather than racing it
-to open a float. `opts.progress_style` (default `"auto"`) surfaces it — see
+people reach for over a whole config or codebase rather than one buffer. Any
+later run (another invocation of any scope, or the ignore/un-ignore keys
+re-running the current one) and closing the float with `:Recommender` cancel a
+scan that is still in flight, so old results never replace newer ones. `opts.progress_style` (default `"auto"`) surfaces it — see
 [Configuration](configuration.md#async-cwdpath-scanning).
 
 `Enter`/`A` still insert into the *current* buffer regardless of scope —

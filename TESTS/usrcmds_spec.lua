@@ -244,4 +244,87 @@ return function(H)
     H.falsy(req, "an unrecognized token yields no request")
     H.ok(#seen == 1 and seen[1]:find("bogus", 1, true) ~= nil, "...and one notification naming it")
   end
+
+  -- A scan still in flight is superseded by whatever comes next ---------------
+  -- A `cwd` scan finishes on a later tick. A newer invocation (or closing the
+  -- float with the command) must win over it, or the old results replace it.
+  do
+    local rendering = require("recommender.float.rendering")
+    local project = require("recommender.project")
+    local progress = require("recommender.util.progress")
+    local saved = {
+      open = rendering.open,
+      close = rendering.close,
+      is_open = rendering.is_open,
+      find = project.find_files_async,
+      read = project.read_lines_async,
+      create = progress.create,
+      notify = vim.notify,
+    }
+    local float_open, titles, scans, reads = false, {}, {}, {}
+    rendering.open = function(_, title)
+      float_open = true
+      titles[#titles + 1] = title
+    end
+    rendering.close = function()
+      float_open = false
+    end
+    rendering.is_open = function()
+      return float_open
+    end
+    project.find_files_async = function(_, _, _, _, opts)
+      scans[#scans + 1] = opts
+    end
+    project.read_lines_async = function(_, opts)
+      reads[#reads + 1] = opts
+    end
+    progress.create = function()
+      return nil
+    end
+    vim.notify = function() end
+
+    local had_command = vim.fn.exists(":Recommender") == 2
+    local buf = H.scratch({ "vim.api.a()", "vim.api.b()" })
+    local ok, err = pcall(function()
+      usrcmds.setup({ threshold = 2, cwd_ignore = {}, cwd_max_files = 0 })
+
+      ---Finish scan `n` as if its files had been found and read.
+      local function finish_scan(n)
+        local reads_before = #reads
+        scans[n].on_done({ "x.lua" }, false)
+        if #reads > reads_before then
+          reads[#reads].on_done({ "old.chain.x()", "old.chain.y()" }, 0)
+        end
+      end
+
+      vim.cmd("Recommender cwd")
+      H.wait_until(function()
+        return #scans == 1
+      end, "the cwd scan started")
+      vim.cmd("Recommender")
+      H.wait_until(function()
+        return #titles == 1
+      end, "the buffer run opened its float")
+      finish_scan(1)
+      H.eq(#titles, 1, "the older scan does not replace the newer float: " .. table.concat(titles, " | "))
+
+      -- Closing with the command cancels, too: a refresh may still be scanning.
+      float_open = false
+      vim.cmd("Recommender cwd")
+      H.wait_until(function()
+        return #scans == 2
+      end, "the second cwd scan started")
+      float_open = true
+      vim.cmd("Recommender")
+      finish_scan(2)
+      H.eq(#titles, 1, "a float closed by the command is not reopened by a pending scan")
+    end)
+
+    rendering.open, rendering.close, rendering.is_open = saved.open, saved.close, saved.is_open
+    project.find_files_async, project.read_lines_async = saved.find, saved.read
+    progress.create, vim.notify = saved.create, saved.notify
+    H.wipe(buf)
+    H.drop_user_command("Recommender", had_command)
+    H.ok(ok, err)
+  end
 end

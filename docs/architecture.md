@@ -54,5 +54,5 @@ Planned work is not tracked in this repository.
   and `project.read_lines_async` (batched, `vim.schedule`-yielded) never block
   the editor; `util/progress.lua` (soft `lib.nvim.progress` bridge,
   `config.progress_style`) tracks both phases. A module-level generation
-  counter in `bindings/usrcmds.lua` cancels a still-running scan whenever a
-  newer one supersedes it, so two scans never race to open a float.
+  counter in `bindings/usrcmds.lua` cancels a still-running scan on every later
+  run and on closing the float, so old results never replace newer ones.
