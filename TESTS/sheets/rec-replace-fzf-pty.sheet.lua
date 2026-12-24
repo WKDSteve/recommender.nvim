@@ -23,10 +23,13 @@ local NO_FZF = [[(function()
   return true
 end)()]]
 
+-- For every step that waits for fzf: on a machine at full load it was seen to get no time for half a minute.
+local SLOW = 60000
+
 -- fzf draws its prompt before it has read a line, and a key pressed then closes it with nothing selected: only its
 -- counter ("6/6 (0)": all of them listed, none marked) says that it is ready for one.
 local function listed(n, note)
-  return { see = ("%d/%d ("):format(n, n), timeout = 45000, note = note }
+  return { see = ("%d/%d ("):format(n, n), timeout = SLOW, note = note }
 end
 
 local function start(note)
@@ -39,8 +42,8 @@ local function start(note)
     },
     { keys = ":Recommender -r<CR>", note = note },
     { wait = "_G.open_float()", timeout = 5000 },
-    { keys = "<CR>", timeout = 15000, note = "the alpha.one chain" },
-    { see = "Select matches>", timeout = 45000, note = "replacer's fzf picker opens in a terminal" },
+    { keys = "<CR>", timeout = SLOW, note = "the alpha.one chain" },
+    { see = "Select matches>", timeout = SLOW, note = "replacer's fzf picker opens in a terminal" },
     listed(6, "rg's matches are listed"),
   }
 end
@@ -75,9 +78,9 @@ local parts = {
   start("confirmed replace"),
   {
     { keys = "v3" },
-    { see = "1/6", timeout = 10000, note = "the query leaves one match" },
-    { keys = "<CR>", timeout = 15000 },
-    { wait = DECL_ANY, timeout = 15000, note = "the declaration after the replace" },
+    { see = "1/6", timeout = SLOW, note = "the query leaves one match" },
+    { keys = "<CR>", timeout = SLOW },
+    { wait = DECL_ANY, timeout = SLOW, note = "the declaration after the replace" },
     { expect = ALIASED .. " == 1 and " .. LEFT .. " == 5", note = "one match replaced" },
     { wait = NO_FZF, note = "fzf is gone" },
     no_watcher(),
@@ -86,9 +89,9 @@ local parts = {
   -- <Esc>: nothing (the first <Esc> leaves fzf-lua's terminal mode, the second aborts fzf)
   start("cancelled replace"),
   {
-    { keys = "<Esc>", timeout = 15000 },
-    { keys = "<Esc>", timeout = 15000 },
-    { wait = NO_FZF, timeout = 15000, note = "fzf closes" },
+    { keys = "<Esc>", timeout = SLOW },
+    { keys = "<Esc>", timeout = SLOW },
+    { wait = NO_FZF, timeout = SLOW, note = "fzf closes" },
     no_watcher(),
     { expect = [[_G.eq(_G.text(_G.source), _G.before)]], note = "the buffer as it was, no declaration" },
   },
@@ -96,11 +99,11 @@ local parts = {
   -- <C-a>, yes
   start("apply all, yes"),
   {
-    { keys = "<C-a>", timeout = 15000 },
-    { see = "Apply ALL 6 spot(s)", timeout = 15000, note = "<C-a> asks before applying all" },
+    { keys = "<C-a>", timeout = SLOW },
+    { see = "Apply ALL 6 spot(s)", timeout = SLOW, note = "<C-a> asks before applying all" },
     { lua = "vim.wait(700)", note = "the question takes hotkeys after 500 ms" },
-    { keys = "y", timeout = 15000 },
-    { wait = DECL_ANY, timeout = 15000, note = "the declaration after the replace" },
+    { keys = "y", timeout = SLOW },
+    { wait = DECL_ANY, timeout = SLOW, note = "the declaration after the replace" },
     { expect = ALIASED .. " == 6 and " .. LEFT .. " == 0", note = "all six replaced" },
     no_watcher(),
   },
@@ -108,10 +111,10 @@ local parts = {
   -- <C-a>, no
   start("apply all, no"),
   {
-    { keys = "<C-a>", timeout = 15000 },
-    { see = "Apply ALL 6 spot(s)", timeout = 15000, note = "<C-a> asks before applying all" },
+    { keys = "<C-a>", timeout = SLOW },
+    { see = "Apply ALL 6 spot(s)", timeout = SLOW, note = "<C-a> asks before applying all" },
     { lua = "vim.wait(700)" },
-    { keys = "n", timeout = 15000 },
+    { keys = "n", timeout = SLOW },
     no_watcher(),
     { lua = "vim.wait(100)" },
     { expect = [[_G.eq(_G.text(_G.source), _G.before)]], note = "nothing replaced, nothing inserted" },
@@ -126,16 +129,16 @@ for i = 1, 6 do
     reopen[#reopen + 1] = listed(7 - i, ("picker %d lists the matches that are left"):format(i))
   end
   reopen[#reopen + 1] = { expect = "not (" .. DECL_ANY .. ")", note = ("no declaration while picker %d is open"):format(i) }
-  reopen[#reopen + 1] = { keys = "<C-r>", timeout = 15000 }
+  reopen[#reopen + 1] = { keys = "<C-r>", timeout = SLOW }
   reopen[#reopen + 1] = {
     wait = ALIASED .. (" == %d"):format(i),
-    timeout = 15000,
+    timeout = SLOW,
     note = ("<C-r> %d replaced its match"):format(i),
   }
 end
-reopen[#reopen + 1] = { wait = DECL_ANY, timeout = 15000, note = "the declaration once the last picker closed" }
+reopen[#reopen + 1] = { wait = DECL_ANY, timeout = SLOW, note = "the declaration once the last picker closed" }
 reopen[#reopen + 1] = { expect = LEFT .. " == 0", note = "no match skipped" }
-reopen[#reopen + 1] = { wait = NO_FZF, timeout = 15000, note = "fzf is gone" }
+reopen[#reopen + 1] = { wait = NO_FZF, timeout = SLOW, note = "fzf is gone" }
 reopen[#reopen + 1] = no_watcher()
 parts[#parts + 1] = reopen
 
