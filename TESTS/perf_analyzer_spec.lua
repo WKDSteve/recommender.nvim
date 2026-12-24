@@ -311,12 +311,12 @@ return function(H)
   H.eq(
     #analyze({ "for i = 1, 10 do", "  on(function() go() end)", "  table.insert(t, i)", "end" }),
     1,
-    "so does a one-line function"
+    "a one-line function leaves it open, too"
   )
   H.eq(
     #analyze({ "for i = 1, 10 do", "  local function g(a, b) end", "  table.insert(t, g)", "end" }),
     1,
-    "and an empty named one"
+    "an empty named one as well"
   )
   H.eq(#analyze({
     "for i = 1, 10 do",
