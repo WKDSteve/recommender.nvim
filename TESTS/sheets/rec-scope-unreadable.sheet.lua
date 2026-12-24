@@ -51,7 +51,7 @@ return {
       end]],
     },
     { keys = ":Recommender path<CR>", note = "a directory with only that file" },
-    { wait = [[_G.noted("No suggestions (threshold: 3) — 1 file could not be read")]], timeout = 5000 },
+    { wait = [[_G.told("No suggestions (threshold: 3) — 1 file could not be read")]], timeout = 5000 },
     { expect = [[_G.has(table.concat(_G.progress, "|"), "(1 unreadable)")]], note = "the finish text says so too" },
     { lua = "_G.allow(_G.secret)", note = "so that the temp dir can go" },
   },

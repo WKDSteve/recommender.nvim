@@ -16,7 +16,7 @@ return {
     { keys = ":Recommender -r<CR>" },
     { wait = "_G.open_float()", timeout = 5000 },
     { keys = "<CR>" },
-    { wait = [[pcall(_G.noted, "alpha.one")]], timeout = 8000 },
+    { wait = [[_G.told("alpha.one")]], timeout = 8000 },
     { expect = [[_G.noted("alias not inserted")]] },
     { expect = "_G.eq(vim.api.nvim_buf_line_count(_G.source), #_G.sample())", note = "nothing inserted" },
   },
