@@ -9,10 +9,10 @@ function M.check()
 
   local cfg = require("recommender.config").get()
 
-  if vim.fn.has("nvim-0.9") == 1 then
-    vim.health.ok("Neovim >= 0.9")
+  if vim.fn.has("nvim-0.11") == 1 then
+    vim.health.ok("Neovim >= 0.11")
   else
-    vim.health.error("Neovim 0.9+ required", { "Upgrade Neovim to 0.9+" })
+    vim.health.error("Neovim 0.11+ required", { "Upgrade Neovim to 0.11+" })
   end
 
   -- lib.nvim.notify/map (util/lib.lua) stay soft — native fallback if
