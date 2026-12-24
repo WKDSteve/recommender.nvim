@@ -144,10 +144,11 @@ return function(H)
     ---@param before string[]
     ---@param changed integer  1-based line :Replace rewrites
     ---@param replacement string
+    ---@param filetype? string
     ---@return string
-    local function run(before, changed, replacement)
+    local function run(before, changed, replacement, filetype)
       local win, buf = target(before)
-      vim.bo[buf].filetype = "lua"
+      vim.bo[buf].filetype = filetype or "lua"
       api.nvim_win_set_cursor(win, { #before, 0 })
       fa.register_replace_finish(win, vim.deepcopy(before), "local fn = vim.fn", { signal = true, old = "vim.fn" })
       api.nvim_buf_set_lines(buf, changed - 1, changed, false, { replacement })
@@ -169,6 +170,11 @@ return function(H)
       run({ "local function f()", "  local y = 2", "  return g({", "    vim.fn.x(y),", "  })", "end" }, 4, "    fn.x(y),"),
       "local function f()|  local y = 2|local fn = vim.fn|  return g({|    fn.x(y),|  })|end",
       "signal: above the statement, still inside the function"
+    )
+    H.eq(
+      run({ "# t", "", "```lua", "vim.fn.x()", "```" }, 4, "fn.x()", "markdown"),
+      "# t||```lua|local fn = vim.fn|fn.x()|```",
+      "signal: a tree of another language moves nothing"
     )
   end
 

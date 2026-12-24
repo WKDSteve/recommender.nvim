@@ -129,6 +129,11 @@ end
 ---@type table<string, true>
 local STATEMENT_CONTAINERS = { chunk = true, block = true, module = true }
 
+---Languages whose containers those are. Any other tree (markdown around a code block, say) has other node names,
+---and climbing it would carry the declaration to the top of the file.
+---@type table<string, true>
+local STATEMENT_LANGUAGES = { lua = true, python = true }
+
 ---@internal
 ---The row (0-based) a new statement can be inserted above, for a wanted row `row`: the first line of the outermost
 ---construct that starts above `row` and reaches it (a multi-line table constructor, call or expression) without
@@ -138,7 +143,7 @@ local STATEMENT_CONTAINERS = { chunk = true, block = true, module = true }
 ---@return integer
 local function statement_row(buf, row)
   local ok, parser = pcall(vim.treesitter.get_parser, buf)
-  if not ok or not parser then
+  if not ok or not parser or not STATEMENT_LANGUAGES[parser:lang()] then
     return row
   end
   local parsed, trees = pcall(parser.parse, parser)
