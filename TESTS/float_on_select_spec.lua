@@ -97,6 +97,13 @@ return function(H)
   H.eq(calls[1][2], "dumps", "... with the alias name as the replacement")
   H.falsy(inserted, "... and the alias line waits for the replace prompt to close")
 
+  -- The treesitter analyzer aliases a shared prefix: the members of the chain must survive ---
+  calls = pick({ chain = "vim.api.nvim_buf_get_lines", count = 3, alias = "local api = vim.api" }, true)
+  H.eq(calls[1][1], '"vim.api.nvim_buf_get_lines"', "a prefix alias still replaces the picked chain only")
+  H.eq(calls[1][2], "api.nvim_buf_get_lines", "... keeping the members behind the aliased prefix")
+  calls = pick({ chain = "vim.apix.run", count = 3, alias = "local api = vim.api" }, true)
+  H.eq(calls[1][2], "api", "... and a name that merely starts with the same letters is not taken for a member")
+
   -- Not an assignment, or no :Replace: a plain insert, no matter that -r is set ---------
   calls, inserted = pick(javascript, true)
   H.eq(#calls, 0, "a javascript suggestion (const x = chain;) never reaches :Replace")

@@ -394,6 +394,8 @@ Enabled with `-r` or `--replace`. When `Enter` is pressed in the float:
 2. If found, it runs `:Replace <chain> <alias_var> %` to substitute all
    occurrences of the chain in the current buffer with the alias name (never
    in the other files a `path` or `cwd` scope scanned).
+   When the declaration names a shared prefix (`local api = vim.api` for
+   `vim.api.nvim_x`, treesitter analyzer), the members stay: `api.nvim_x`.
 3. A one-shot `WinClosed` autocmd detects when the replace picker closes
    (a TelescopePrompt window, or fzf-lua's `fzf` window). A picker reopened
    by replace-and-reopen, or the apply-all confirmation, is waited for.

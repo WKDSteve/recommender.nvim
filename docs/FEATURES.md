@@ -169,7 +169,9 @@ After inserting an alias, automatically replaces every occurrence of the
 original chain in the current buffer via a `:Replace` call, then inserts the
 `local alias = chain` declaration. Only for suggestions that are an
 assignment (the `regex`, `treesitter` and `python` analyzers); the
-`javascript` and `perf` analyzers just insert their suggestion.
+`javascript` and `perf` analyzers just insert their suggestion. A declaration
+that names a shared prefix (`local api = vim.api`) keeps the members behind it
+(`vim.api.nvim_x` becomes `api.nvim_x`).
 
 - **Module:** `float/autocmds.lua`
 - **Usercmds:** `:Recommender -r` / `:Recommender --replace`
