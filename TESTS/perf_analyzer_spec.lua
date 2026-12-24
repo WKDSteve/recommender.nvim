@@ -301,4 +301,36 @@ return function(H)
     1,
     "nor does one inside a long string"
   )
+
+  -- A function is a block of its own: its `end` must not close the loop -------
+  H.eq(
+    #analyze({ "for i = 1, 10 do", "  local f = function()", "    return 1", "  end", "  table.insert(t, f)", "end" }),
+    1,
+    "a multi-line function inside a loop leaves the loop open"
+  )
+  H.eq(
+    #analyze({ "for i = 1, 10 do", "  on(function() go() end)", "  table.insert(t, i)", "end" }),
+    1,
+    "so does a one-line function"
+  )
+  H.eq(
+    #analyze({ "for i = 1, 10 do", "  local function g(a, b) end", "  table.insert(t, g)", "end" }),
+    1,
+    "and an empty named one"
+  )
+  H.eq(#analyze({
+    "for i = 1, 10 do",
+    "  run(function(a)",
+    "    a()",
+    "  end, function(b)",
+    "    b()",
+    "  end)",
+    "end",
+    "table.insert(t, 1)",
+  }), 0, "`end, function(b)` swaps one function for the next, and the loop still closes")
+  H.eq(
+    #analyze({ "function M.f(x)", "  for i = 1, x do", "  end", "  table.insert(t, 1)", "end" }),
+    0,
+    "a function is not a loop"
+  )
 end
