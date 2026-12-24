@@ -13,6 +13,10 @@
 -- recommender.nvim/replace-modus-deklaration-landet-nach-apply-all-unter-der): every path checks DECL, line 1.
 local DECL = [[vim.api.nvim_buf_get_lines(_G.source, 0, 1, false)[1] == "local one = alpha.one"]]
 local PROMPT = [[vim.bo.filetype == "TelescopePrompt"]]
+local SELECTED = [[(function()
+  local picker = require("telescope.actions.state").get_current_picker(vim.api.nvim_get_current_buf())
+  return picker ~= nil and picker:get_selection() ~= nil
+end)()]]
 -- how many lines still call alpha.one, and how many call the alias
 local LEFT = [[#vim.tbl_filter(function(l) return l:find("= alpha.one(", 1, true) ~= nil end,
   vim.api.nvim_buf_get_lines(_G.source, 0, -1, false))]]
@@ -31,11 +35,7 @@ local function start(note)
     { wait = "_G.open_float()", timeout = 5000 },
     { keys = "<CR>", note = "the alpha.one chain" },
     { wait = PROMPT, timeout = 15000, note = "the real Telescope prompt of :Replace" },
-    {
-      wait = [[#require("telescope.actions.state").get_current_picker(vim.api.nvim_get_current_buf()).finder.results > 0]],
-      timeout = 15000,
-      note = "rg found the matches",
-    },
+    { wait = SELECTED, timeout = 15000, note = "rg found the matches, the first is selected" },
   }
 end
 
@@ -117,6 +117,8 @@ for i = 1, 6 do
     expect = [[vim.api.nvim_buf_get_lines(_G.source, 0, 1, false)[1] ~= "local one = alpha.one"]],
     note = ("no declaration while picker %d is open"):format(i),
   }
+  -- the prompt is there before the list: a key pressed in between has no match to act on
+  reopen[#reopen + 1] = { wait = SELECTED, timeout = 15000, note = ("picker %d has a match selected"):format(i) }
   reopen[#reopen + 1] = { input = "<C-r>" }
   reopen[#reopen + 1] = {
     wait = ALIASED .. (" == %d"):format(i),
