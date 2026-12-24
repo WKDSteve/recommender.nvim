@@ -3,7 +3,7 @@
 
 return function(H)
   local NAME = "RECOMMENDER_NVIM_AUTODOC_SPEC"
-  local MARK = "let g:recommender_autodoc_spec = 1"
+  local MARK = "let recommender_autodoc_spec = 1" -- a global variable; without `g:`, as Windows takes no `:` in a name
   local names = { "a b", "$" .. NAME, "+" .. MARK, "50%", "a#b", "a'b", "a[1]" }
   if vim.fn.has("win32") == 0 then
     vim.list_extend(names, { "a\n" .. MARK, "a|" .. MARK })
