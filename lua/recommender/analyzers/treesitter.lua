@@ -65,7 +65,9 @@ local function collect_chains(bufnr, bl)
       ---@cast nodes TSNode[]
       for _, node in ipairs(nodes) do
         local val = node_text(node, src)
-        if val and val:match("^[%w_]+%.[%w_]+") then
+        -- A plain dotted name only: a node holding a call or an index
+        -- (`a.b().c`, `a[1].b`), or spanning lines, is no alias target.
+        if val and val:match("^[%a_][%w_]*%.[%w_%.]+$") then
           if not blacklist.is_blacklisted(val, bl) then
             chains[#chains + 1] = val
           end

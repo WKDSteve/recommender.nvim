@@ -121,4 +121,18 @@ return function(H)
   H.wipe(empty_buf)
   H.eq(#broken, 0, "no chains can be collected without a parser")
   H.eq(broken_ok, false, "a failed analysis reports ok = false, distinguishable from a genuinely empty one")
+
+  -- Only plain dotted names are chains. A node that contains a call or spans
+  -- lines is no alias target: its declaration would evaluate the call once, and
+  -- a line break cannot be rendered in the float or inserted as one line.
+  local mixed_buf = H.scratch({
+    "local a = foo.bar(x,",
+    "  y).baz",
+    "local b = obj.make().field",
+  })
+  local mixed = ts_analyzer.analyze(1, {}, {})
+  H.wipe(mixed_buf)
+  H.eq(#mixed, 2, "only the two plain names are reported")
+  H.ok(H.find(mixed, "foo.bar"), "the plain name inside the multi-line expression still counts")
+  H.ok(H.find(mixed, "obj.make"), "the plain name inside the call result still counts")
 end
