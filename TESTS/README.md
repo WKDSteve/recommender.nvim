@@ -44,6 +44,7 @@ misleading failures.
 | `float_autocmds_spec.lua` | the one-shot `WinClosed` replace-mode detector: change-vs-no-change, the `TelescopePrompt`-only filetype gate, an already-closed target window |
 | `keymaps_spec.lua` | `config.keymaps = true/false/table` override resolution, and the `run(args)` closures' count → `--threshold=N` composition |
 | `util_lib_spec.lua` | `util/lib.lua`'s notify/keymap fallback when `lib.nvim` is hidden, `util/notify.lua`'s delegation, `util/progress.lua`'s load-time availability capture |
+| `autodoc_spec.lua` | `plugin/recommender_autodoc.lua`: the missing `doc/tags` is written whatever the folder of the checkout is called |
 | `statusline_spec.lua` | the buffer/changedtick cache, and the `""` fallback for "no suggestions" and every failure mode alike |
 | `usrcmds_spec.lua` | `bindings/usrcmds.lua`'s pure dispatch helpers: `classify_pos_args`'s order-independent scope/analyzer/threshold classification, `resolve_cfile`'s literal → buffer-relative → `'path'` resolution order |
 | `usrcmds_help_spec.lua` | every flag and positional slot of `:Recommender` has a line in lib.nvim's option float: `composer.help.undocumented("Recommender", { args = true })` is empty, each of the ten completion values has a text, and the texts (flags included) stay one line |

@@ -16,8 +16,13 @@ local tags_file = doc_dir .. "/tags"
 -- Generate helptags only if necessary
 if vim.fn.isdirectory(doc_dir) == 1 and vim.fn.filereadable(tags_file) == 0 then
   vim.schedule(function()
-    pcall(function()
-      vim.cmd("silent helptags " .. vim.fn.fnameescape(doc_dir))
-    end)
+    -- `:helptags` expands its argument itself, a `$NAME` or `[1]` in the name of a folder too, and no escape keeps it
+    -- from that. From inside the folder there is no name to give.
+    local uv = vim.uv or vim.loop
+    local cwd = uv.cwd()
+    if cwd and uv.chdir(doc_dir) then
+      pcall(vim.cmd, "silent helptags .")
+      uv.chdir(cwd)
+    end
   end)
 end
