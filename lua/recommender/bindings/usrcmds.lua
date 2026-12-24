@@ -40,7 +40,7 @@ local api = vim.api
 -- second `:Recommender` invocation -- or an ignore/un-ignore-triggered
 -- refresh (`float/keymaps.lua`'s `refresh_in_place`) -- can easily land
 -- while the first scan is still in flight. Bumping this generation on every
--- new scan makes the previous one's `is_cancelled` check true, so its
+-- new run makes the previous one's `is_cancelled` check true, so its
 -- `on_done` becomes a no-op instead of racing the new scan to open a float.
 ---@type integer
 local _scan_generation = 0
@@ -327,6 +327,17 @@ local function guarded(body)
 end
 
 ---@internal
+---Supersede the scan in flight, if any: its `on_done` never opens a float.
+---@return nil
+local function cancel_scan()
+  if _active_progress_handle then
+    _active_progress_handle:cancel("superseded")
+    _active_progress_handle = nil
+  end
+  _scan_generation = _scan_generation + 1
+end
+
+---@internal
 ---Step 2, cwd/path scope: walk the directory and read the files, both async,
 ---with a `config.progress_style` indicator tracking the whole thing -- see
 ---`project.lua`. The walk is usually the slower, more variable half (a cold
@@ -355,10 +366,6 @@ local function scan_tree(state, cfg, req, analyzer)
     root = vim.fn.fnamemodify(bufname, ":p:h")
   end
 
-  if _active_progress_handle then
-    _active_progress_handle:cancel("superseded by a new scan")
-  end
-  _scan_generation = _scan_generation + 1
   local my_generation = _scan_generation
 
   local handle = progress.create(cfg.progress_style)
@@ -456,6 +463,9 @@ end
 ---@param req Recommender.Request
 ---@return nil
 local function collect(state, cfg, req)
+  -- Whatever scope this run has, it is the newer one: an older cwd/path scan
+  -- must not replace its float later.
+  cancel_scan()
   guarded(function()
     local analyzer = get_analyzer(req.analyzer_name)
 
@@ -538,6 +548,7 @@ local function execute(cfg, replace_mode, pos_args, cwd_flag, flag_threshold)
 
   -- Toggle: close if already open
   if rendering.is_open() then
+    cancel_scan() -- a refresh may still be scanning; it must not reopen
     rendering.close()
     return
   end
