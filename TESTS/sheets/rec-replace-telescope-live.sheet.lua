@@ -87,7 +87,7 @@ local parts = {
   start("apply all, yes"),
   {
     { input = "<C-a>" },
-    { wait = [[_G.has(_G.text(vim.api.nvim_get_current_buf()), "6")]], timeout = 5000, note = "the question" },
+    { wait = [[_G.text(vim.api.nvim_get_current_buf()):find("6", 1, true) ~= nil]], timeout = 5000, note = "the question" },
     { lua = "vim.wait(700)", note = "kit.ask takes hotkeys after 500 ms" },
     { input = "y" },
     { wait = DECL, timeout = 10000, note = "the declaration after the replace" },
@@ -99,7 +99,7 @@ local parts = {
   start("apply all, no"),
   {
     { input = "<C-a>" },
-    { wait = [[_G.has(_G.text(vim.api.nvim_get_current_buf()), "6")]], timeout = 5000, note = "the question" },
+    { wait = [[_G.text(vim.api.nvim_get_current_buf()):find("6", 1, true) ~= nil]], timeout = 5000, note = "the question" },
     { lua = "vim.wait(700)" },
     { input = "n" },
     no_watcher(),

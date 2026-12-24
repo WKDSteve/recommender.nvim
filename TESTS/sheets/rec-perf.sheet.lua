@@ -79,7 +79,7 @@ return {
       note = "the patterns only in comments and a string",
     },
     { keys = ":Recommender perf 1<CR>" },
-    { wait = [[pcall(_G.noted, "No suggestions (threshold: 1)")]] },
+    { wait = [[_G.told("No suggestions (threshold: 1)")]] },
     { expect = "#_G.floats() == 0", note = "comments and strings are not code: no finding" },
   },
 }

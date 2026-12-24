@@ -23,7 +23,7 @@ return {
 
     { lua = [[vim.cmd("enew!")]] },
     { keys = ":Recommender path<CR>", note = "an unnamed buffer" },
-    { wait = [[_G.noted("path scope requires the current buffer to have a file path")]] },
+    { wait = [[_G.told("path scope requires the current buffer to have a file path")]] },
     { expect = "#_G.floats() == 0", note = "no crash, no float" },
 
     { lua = [[_G.open("c.lua", { "sub/b.lua" })]], note = "as typed" },
@@ -69,14 +69,14 @@ return {
     { lua = "_G.forget()" },
     { keys = ":Recommender treesitter cwd<CR>" },
     {
-      wait = [[_G.noted("cwd scope isn't supported for analyzer \"treesitter\" — use one of: regex, javascript, python, perf")]],
+      wait = [[_G.told("cwd scope isn't supported for analyzer \"treesitter\" — use one of: regex, javascript, python, perf")]],
     },
     { keys = ":Recommender treesitter path<CR>" },
-    { wait = [[_G.noted("path scope isn't supported")]] },
+    { wait = [[_G.told("path scope isn't supported")]] },
     { keys = ":Recommender treesitter cfile<CR>" },
-    { wait = [[_G.noted("cfile scope isn't supported")]] },
+    { wait = [[_G.told("cfile scope isn't supported")]] },
     { keys = ":Recommender treesitter line<CR>" },
-    { wait = [[_G.noted("line scope isn't supported")]] },
+    { wait = [[_G.told("line scope isn't supported")]] },
     { expect = "#_G.floats() == 0", note = "never a fallback to buffer scope" },
   },
 }

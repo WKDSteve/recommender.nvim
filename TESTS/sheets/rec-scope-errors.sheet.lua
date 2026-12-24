@@ -13,10 +13,10 @@ return {
       _G.open("c.lua", { "", "foo_no_such_file.lua" })]],
     },
     { keys = ":Recommender cfile<CR>", note = "on an empty line" },
-    { wait = [[_G.noted("no file name under the cursor")]] },
+    { wait = [[_G.told("no file name under the cursor")]] },
     { expect = "#_G.floats() == 0" },
     { keys = "j:Recommender cfile<CR>", note = "a word that names no file" },
-    { wait = [[_G.noted('no readable file found for "foo_no_such_file.lua" under the cursor')]] },
+    { wait = [[_G.told('no readable file found for "foo_no_such_file.lua" under the cursor')]] },
     { expect = "#_G.floats() == 0" },
   },
 }

@@ -33,7 +33,15 @@ vim.notify = function(msg)
   _G.notes[#_G.notes + 1] = tostring(msg)
 end
 
----Whether a notification so far holds `text` (plain).
+---Whether a notification so far holds `text` (plain). For a `wait` step: that polls until the value is truthy, but an
+---error in the expression ends it at the first look.
+---@param text string
+---@return boolean
+function _G.told(text)
+  return table.concat(_G.notes, "\n"):find(text, 1, true) ~= nil
+end
+
+---`_G.told(text)`, or an error that shows the notifications. For an `expect` step.
 ---@param text string
 ---@return boolean
 function _G.noted(text)
