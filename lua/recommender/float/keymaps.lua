@@ -86,6 +86,28 @@ local function current_suggestion()
   return item and item.suggestion
 end
 
+---@internal
+---The alias name of an assignment suggestion and the text that replaces the
+---chain. The treesitter analyzer declares a shared prefix (`local api =
+---vim.api` for `vim.api.nvim_x`); replacing the chain with the bare name would
+---drop the members behind the prefix, so they stay (`api.nvim_x`).
+---@param item Recommender.Suggestion
+---@return string|nil var_name  nil when the suggestion is no assignment
+---@return string|nil replacement
+local function replacement_for(item)
+  local var_name, target = item.alias:match("^%s*local%s+([%w_]+)%s*=%s*(.-)%s*$")
+  if not var_name then
+    var_name, target = item.alias:match("^%s*([%w_]+)%s*=%s*(.-)%s*$")
+  end
+  if not var_name then
+    return nil
+  end
+  if item.chain:sub(1, #target + 1) == target .. "." then
+    return var_name, var_name .. item.chain:sub(#target + 1)
+  end
+  return var_name, var_name
+end
+
 -- ── public ─────────────────────────────────────────────────────────────────
 
 ---Build the <CR> handler passed to `rendering.open()`: inserts (or, in
@@ -109,7 +131,7 @@ function M.make_on_select(state)
       vim.cmd("redraw")
 
       if state.replace_mode then
-        local var_name = item.alias:match("^%s*local%s+([%w_]+)") or item.alias:match("^%s*([%w_]+)%s*=")
+        local var_name, replacement = replacement_for(item)
 
         if var_name and vim.fn.exists(":Replace") == 2 then
           -- The one-shot WinClosed watcher is armed only here, on the branch
@@ -128,7 +150,7 @@ function M.make_on_select(state)
           -- embedded newline into separate Ex commands, each parsed and run
           -- on its own. `args` reaches :Replace as already-split values
           -- instead, with no command-line parsing involved.
-          vim.cmd({ cmd = "Replace", args = { replace_arg(item.chain), var_name, "%" } })
+          vim.cmd({ cmd = "Replace", args = { replace_arg(item.chain), replacement, "%" } })
         else
           api.nvim_put({ item.alias }, "l", false, true)
         end
