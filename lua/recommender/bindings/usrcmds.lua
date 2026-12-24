@@ -562,6 +562,9 @@ local function execute(cfg, replace_mode, pos_args, cwd_flag, flag_threshold)
   ---@type table
   local state = {
     source_bufnr = bufnr,
+    -- With the buffer it is where an alias goes. The scan takes its time, and the
+    -- picker opens over whatever window is current by then.
+    source_win = keymaps_m.normal_window(),
     ignored = ignore_by_buf[bufnr],
     custom_aliases = cfg.custom_aliases or {},
     blacklist = cfg.blacklist or {},

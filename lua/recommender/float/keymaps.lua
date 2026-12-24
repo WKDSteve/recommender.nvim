@@ -78,6 +78,64 @@ local function find_target_window()
   return nil
 end
 
+---The current window when an alias can go into it, else nil: `source_win` of a state.
+---@return integer|nil
+function M.normal_window()
+  local win = api.nvim_get_current_win()
+  return is_normal_window(win) and win or nil
+end
+
+---@internal
+---A window that shows the buffer the suggestions were asked for: the one it was
+---asked in, else another one. Asked from a window no alias can go into (a help
+---page, a terminal), it is the nearest one that takes it.
+---@param state table
+---@return integer|nil win
+local function window_of(state)
+  if not state.source_win then
+    return find_target_window()
+  end
+  local wins = vim.fn.win_findbuf(state.source_bufnr)
+  if vim.tbl_contains(wins, state.source_win) then
+    return state.source_win
+  end
+  return wins[1]
+end
+
+---@internal
+---Insert `aliases` above the cursor line of the window they were asked in; the
+---focus stays. Without a window it is the line the cursor was in last.
+---@param state table
+---@param aliases string[]
+---@return boolean inserted
+local function insert(state, aliases)
+  local win = window_of(state)
+  local why_not
+  if win then
+    -- `nvim_put` in the window itself: its cursor goes along
+    local ok = pcall(api.nvim_win_call, win, function()
+      api.nvim_put(aliases, "l", false, true)
+    end)
+    why_not = not ok and "the buffer is not modifiable" or nil
+  elseif not state.source_win then
+    why_not = "no suitable window for insertion"
+  elseif not api.nvim_buf_is_loaded(state.source_bufnr) then
+    why_not = "the buffer the aliases were asked for was closed"
+  else
+    local row = api.nvim_buf_get_mark(state.source_bufnr, '"')[1]
+    local lines = vim.split(table.concat(aliases, "\n"), "\n", { plain = true })
+    local at = math.max(row, 1) - 1
+    if not pcall(api.nvim_buf_set_lines, state.source_bufnr, at, at, false, lines) then
+      why_not = "the buffer is not modifiable"
+    end
+  end
+  if why_not then
+    notify.warn(("%s, nothing inserted: %s"):format(why_not, table.concat(aliases, "; ")))
+    return false
+  end
+  return true
+end
+
 ---@internal
 ---The suggestion at the picker's current cursor position, or nil.
 ---@return {chain:string, count:integer, alias:string}|nil
@@ -116,17 +174,7 @@ end
 ---@return fun(item: Recommender.Suggestion)
 function M.make_on_select(state)
   return function(item)
-    local target_win = find_target_window()
-    if not target_win then
-      notify.warn("No suitable window for insertion")
-      return
-    end
-
     schedule(function()
-      if not api.nvim_win_is_valid(target_win) then
-        return
-      end
-      api.nvim_set_current_win(target_win)
       vim.cmd("normal! \27") -- ensure Normal mode
       vim.cmd("redraw")
 
@@ -134,6 +182,14 @@ function M.make_on_select(state)
         local var_name, replacement = replacement_for(item)
 
         if var_name and vim.fn.exists(":Replace") == 2 then
+          local target_win = window_of(state)
+          if not target_win then
+            notify.warn(("no window shows the buffer the aliases were asked for, nothing replaced: %s"):format(item.alias))
+            return
+          end
+          -- :Replace works on the current buffer, and asks about it
+          api.nvim_set_current_win(target_win)
+
           -- The one-shot WinClosed watcher is armed only here, on the branch
           -- that actually dispatches :Replace (ERR-30) -- arming it
           -- unconditionally left it staged against a snapshot the fallback
@@ -152,10 +208,10 @@ function M.make_on_select(state)
           -- instead, with no command-line parsing involved.
           vim.cmd({ cmd = "Replace", args = { replace_arg(item.chain), replacement, "%" } })
         else
-          api.nvim_put({ item.alias }, "l", false, true)
+          insert(state, { item.alias })
         end
       else
-        api.nvim_put({ item.alias }, "l", false, true)
+        insert(state, { item.alias })
       end
     end)
   end
@@ -230,17 +286,12 @@ function M.attach_extra(bufnr, state, user)
             end
           end
 
-          local target_win = find_target_window()
           rendering.close()
 
           schedule(function()
-            if not target_win or not api.nvim_win_is_valid(target_win) then
-              notify.warn("No suitable window for insertion")
-              return
+            if insert(state, all_aliases) then
+              notify.info(("Inserted %d alias(es)"):format(#all_aliases))
             end
-            api.nvim_set_current_win(target_win)
-            api.nvim_put(all_aliases, "l", false, true)
-            notify.info(("Inserted %d alias(es)"):format(#all_aliases))
           end)
         end,
       },
