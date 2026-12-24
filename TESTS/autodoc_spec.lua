@@ -20,13 +20,18 @@ return function(H)
     vim.fn.writefile({ "*autodoc-spec*" }, base .. "/" .. name .. "/doc/x.txt")
     assert(vim.uv.fs_copyfile(plugin, base .. "/" .. name .. "/plugin/autodoc.lua"))
   end
+  -- in two parts: a literal that names the file makes the tags of this checkout an input of the spec for testing.nvim,
+  -- and in a fresh clone they are written while the suite runs
+  local function tags_of(name)
+    return base .. "/" .. name .. "/doc" .. "/tags"
+  end
   make("val") -- the folder `$NAME` points at: nothing is written there
 
   local bad = {}
   for _, name in ipairs(names) do
     make(name)
     dofile(base .. "/" .. name .. "/plugin/autodoc.lua")
-    local tags = base .. "/" .. name .. "/doc/tags"
+    local tags = tags_of(name)
     vim.wait(100, function()
       return vim.uv.fs_stat(tags) ~= nil
     end, 5)
@@ -35,7 +40,7 @@ return function(H)
       bad[#bad + 1] = vim.inspect(name)
     end
   end
-  local foreign = vim.uv.fs_stat(base .. "/val/doc/tags")
+  local foreign = vim.uv.fs_stat(tags_of("val"))
   local after, ran = vim.uv.cwd(), vim.g.recommender_autodoc_spec
 
   vim.g.recommender_autodoc_spec = nil
