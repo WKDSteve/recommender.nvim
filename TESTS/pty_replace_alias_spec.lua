@@ -124,9 +124,32 @@ return function(H)
     return false
   end
 
+  ---Until the screen shows `needle` and has not changed for 300 ms. For a key that goes to fzf: a key of `--expect`
+  ---(<C-a>, <C-f>, <Esc>) that arrives while fzf 0.44 still draws can stop it for good, the key takes the lock of the
+  ---terminal and wants that of the render queue, the drawing the other way round (a SIGQUIT of the hanging fzf shows
+  ---both). No person types that early, this spec did.
+  ---@param s table session
+  ---@param needle string
+  ---@param ms integer
+  ---@return boolean
+  local function rests(s, needle, ms)
+    local deadline = vim.uv.hrtime() + ms * 1e6
+    local last, since = nil, 0
+    repeat
+      local now, shown = vim.uv.hrtime(), plain(s)
+      if shown ~= last then
+        last, since = shown, now
+      elseif shown:find(needle, 1, true) and now - since >= 300 * 1e6 then
+        return true
+      end
+      vim.wait(50)
+    until vim.uv.hrtime() > deadline
+    return false
+  end
+
   ---Run one terminal editor through `steps`: `{ send = {...} }` types keys, `{ see = text, what = ... }`
-  ---waits for text on the screen, `{ gone = text, what = ... }` checks it is not there, `{ top = text }` that
-  ---the screen starts with it. The first failed check
+  ---waits for text on the screen, `{ rests = text, what = ... }` until it also stands still, `{ gone = text,
+  ---what = ... }` checks it is not there, `{ top = text }` that the screen starts with it. The first failed check
   ---ends the case with the screen in the message.
   ---@param case string REC_PTY_CASE
   ---@param steps table[]
@@ -153,6 +176,8 @@ return function(H)
         session:send(step.send)
       elseif step.see then
         good, what = waits(session, step.see, step.ms or 20000), step.what
+      elseif step.rests then
+        good, what = rests(session, step.rests, step.ms or 20000), step.what
       elseif step.gone then
         good, what = not plain(session):find(step.gone, 1, true), step.what
       elseif step.top then
@@ -176,13 +201,18 @@ return function(H)
     { see = "alpha.one (6 hits)", what = "it suggests alpha.one" },
     { send = { "Enter" } },
     { see = "Select matches>", what = "the replacer picker opened" },
+    { rests = "6/6", what = "its list is loaded and drawn" },
   }
   ---@param n integer
   local function apply_all(n)
     return {
       { send = { "C-a" } },
-      { see = ("Apply ALL %d spot(s)"):format(n), what = "<C-a> asks before applying all" },
+      -- at rest: the pane of fzf-tmux is gone and the editor has its full height again
+      { rests = ("Apply ALL %d spot(s)"):format(n), what = "<C-a> asks before applying all" },
       { send = { "y" } },
+      { rests = "local one = alpha.one", what = "the declaration was inserted" },
+      -- not the message itself: a redraw (the editor growing back) may have wiped it off the command line
+      { send = { ":RecPtyNotes", "Enter" } },
       { see = ("%d spot(s) in 1 file(s)"):format(n), what = "the matches were replaced" },
     }
   end
@@ -200,7 +230,6 @@ return function(H)
   })
   vim.list_extend(split, apply_all(6))
   vim.list_extend(split, {
-    { see = "local one = alpha.one", what = "the declaration was inserted" },
     { see = "local v6 = one(6)", what = "every use reads the alias" },
   })
   vim.list_extend(split, settled)
@@ -215,11 +244,10 @@ return function(H)
     { see = "content contains (/", what = "it asks for the term" },
     { send = { "(2)", "Enter" } },
     { see = "content~(2) (1/6)", what = "the second picker shows the filter and one of six" },
-    { see = "t.lua:2:12: local v2 = alpha.one(2)", what = "it lists the one match left" },
+    { rests = "t.lua:2:12: local v2 = alpha.one(2)", what = "it lists the one match left" },
   })
   vim.list_extend(filter, apply_all(1))
   vim.list_extend(filter, {
-    { see = "local one = alpha.one", what = "the declaration was inserted" },
     { see = "local v2 = one(2)", what = "the filtered match reads the alias" },
     { see = "local v3 = alpha.one(3)", what = "the others are untouched" },
   })
@@ -229,7 +257,6 @@ return function(H)
   local tmux = vim.list_extend({}, open_picker)
   vim.list_extend(tmux, apply_all(6))
   vim.list_extend(tmux, {
-    { see = "local one = alpha.one", what = "the declaration was inserted" },
     { see = "local v6 = one(6)", what = "every use reads the alias" },
   })
   vim.list_extend(tmux, settled)
@@ -238,7 +265,8 @@ return function(H)
   local cancel = vim.list_extend({}, open_picker)
   vim.list_extend(cancel, {
     { send = { "Escape" } },
-    { see = "local v1 = alpha.one(1)", what = "the tmux pane closed, the file is back" },
+    -- the ruler: the list shows the lines of the file too
+    { rests = "1,1  ", what = "the tmux pane closed, the file is back" },
     { send = { ":RecPtyDone", "Enter" } },
     { see = "DONE: [cancelled/false]", what = "replacer reported the cancelled run" },
     { send = { ":RecPtyArmed", "Enter" } },
