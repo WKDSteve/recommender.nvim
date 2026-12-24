@@ -2,6 +2,7 @@
 ---Tree-sitter-based Lua chain analyzer. More precise than regex; requires the Lua parser.
 
 local blacklist = require("recommender.blacklist")
+local unique_names = require("recommender.chain_analyzer").unique_names
 
 local M = {}
 
@@ -138,17 +139,21 @@ local function build_suggestions(counts, threshold, custom_aliases)
 
   local out = {}
   for _, item in ipairs(filtered) do
-    local alias
-    if custom_aliases and custom_aliases[item.chain] then
-      alias = ("local %s = %s"):format(custom_aliases[item.chain], item.chain)
+    local custom = custom_aliases and custom_aliases[item.chain]
+    local name, target
+    if custom then
+      name, target = custom, item.chain
     elseif prefix and item.chain:sub(1, #prefix) == prefix then
-      local name = prefix:match("([%w_]+)$")
-      alias = ("local %s = %s"):format(name, prefix)
+      name, target = prefix:match("([%w_]+)$"), prefix
     else
-      local last = item.chain:match("([%w_]+)$")
-      alias = ("local %s = %s"):format(last, item.chain)
+      name, target = item.chain:match("([%w_]+)$"), item.chain
     end
-    out[#out + 1] = { chain = item.chain, count = item.count, alias = alias }
+    out[#out + 1] = { chain = item.chain, count = item.count, name = name, target = target, fixed = custom ~= nil }
+  end
+
+  unique_names(out)
+  for i, e in ipairs(out) do
+    out[i] = { chain = e.chain, count = e.count, alias = ("local %s = %s"):format(e.name, e.target) }
   end
 
   table.sort(out, function(a, b)

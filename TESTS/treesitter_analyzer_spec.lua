@@ -62,6 +62,11 @@ return function(H)
     "the other chain still falls back to the shared-prefix alias"
   )
 
+  -- Same last segment, no shared prefix: two `local api` would shadow each other.
+  local clash = internal.build_suggestions({ ["vim.api"] = 2, ["foo.api"] = 2 }, 1, {})
+  H.eq(H.find(clash, "vim.api").alias, "local vim_api = vim.api", "a clashing name takes the whole chain")
+  H.eq(H.find(clash, "foo.api").alias, "local foo_api = foo.api", "both sides of the clash are renamed")
+
   -- No custom alias, but two chains share a prefix -> both alias to it.
   local shared = internal.build_suggestions({ ["vim.lsp.buf_request"] = 2, ["vim.lsp.get_clients"] = 2 }, 1, {})
   H.eq(H.find(shared, "vim.lsp.buf_request").alias, "local lsp = vim.lsp", "shared-prefix alias uses the prefix's last segment")

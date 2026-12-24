@@ -169,7 +169,9 @@ files. Override per invocation: `:Recommender regex 5`
 <
 Maps a chain to a preferred alias variable name. When a chain has an entry
 here, the suggestion reads `local <alias> = <chain>` instead of the
-auto-generated name (last segment of the chain).
+auto-generated name (last segment of the chain). When that name would stand for
+two different chains (`vim.api` and `foo.api`), the derived one takes the whole
+chain instead (`foo_api`), so no declaration shadows another.
 
 The built-in default map covers common Neovim and stdlib chains. Pass your
 own table to extend or override it: >

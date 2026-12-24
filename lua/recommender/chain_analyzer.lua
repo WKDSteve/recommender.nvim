@@ -39,6 +39,55 @@ local function has_numeric_part(chain)
   return chain:find("^%d") ~= nil or chain:find("%.%d") ~= nil
 end
 
+---@class recommender.AliasEntry
+---@field name string  wanted alias name
+---@field target string  what the declaration assigns to it
+---@field fixed boolean|nil  the name comes from `custom_aliases` and stays
+
+---Make sure one name never stands for two targets: `vim.api` and `foo.api`
+---would both be declared as `local api`, the second shadowing the first once
+---both are inserted. A derived name in such a clash becomes the whole target
+---(`vim_api`, `foo_api`); entries are renamed in place.
+---@param entries recommender.AliasEntry[]
+---@return nil
+function M.unique_names(entries)
+  local order = {}
+  for i, e in ipairs(entries) do
+    order[i] = e
+  end
+  -- The callers build their lists from `pairs()`; numbering must not depend on it.
+  table.sort(order, function(a, b)
+    return a.target < b.target
+  end)
+
+  local first, clash = {}, {}
+  for _, e in ipairs(order) do
+    if first[e.name] and first[e.name] ~= e.target then
+      clash[e.name] = true
+    end
+    first[e.name] = first[e.name] or e.target
+  end
+
+  local taken = {}
+  for _, e in ipairs(order) do
+    if e.fixed or not clash[e.name] then
+      taken[e.name] = e.target
+    end
+  end
+  for _, e in ipairs(order) do
+    if not e.fixed and clash[e.name] then
+      local base = e.target:gsub("%.", "_")
+      local name, n = base, 1
+      while taken[name] and taken[name] ~= e.target do
+        n = n + 1
+        name = base .. "_" .. n
+      end
+      taken[name] = e.target
+      e.name = name
+    end
+  end
+end
+
 ---Build an analyzer module for one language.
 ---@param spec recommender.ChainSpec
 ---@return table analyzer  Module with `analyze(threshold, custom_aliases, bl, lines)`
@@ -74,14 +123,15 @@ function M.make(spec)
     local res = {}
     for chain, count in pairs(counts) do
       if count >= threshold then
-        local name
-        if custom_aliases and custom_aliases[chain] then
-          name = custom_aliases[chain]
-        else
-          name = chain:match(last_pat) or chain:gsub("%.", "_")
-        end
-        res[#res + 1] = { chain = chain, count = count, alias = spec.fmt:format(name, chain) }
+        local custom = custom_aliases and custom_aliases[chain]
+        local name = custom or chain:match(last_pat) or chain:gsub("%.", "_")
+        res[#res + 1] = { chain = chain, count = count, name = name, target = chain, fixed = custom ~= nil }
       end
+    end
+
+    M.unique_names(res)
+    for i, e in ipairs(res) do
+      res[i] = { chain = e.chain, count = e.count, alias = spec.fmt:format(e.name, e.chain) }
     end
 
     table.sort(res, function(a, b)
