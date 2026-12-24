@@ -1,3 +1,4 @@
+-- The scan in a real status line: rec-progress-statusline.sheet.lua.
 -- Live check: `cwd` scope, its progress and the trap of `A`, section 2 (task recommender.nvim/testblatt-bindings-checkliste; ALL/manual-test-checklists/recommender.md).
 return {
   id = "rec.scopes",
@@ -69,5 +70,4 @@ return {
       note = "where the chains are: nothing",
     },
   },
-  manual = { 'With progress_style = "statusline" and the real status line: the scan shows there while it runs' },
 }
