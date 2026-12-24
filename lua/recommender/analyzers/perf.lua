@@ -170,6 +170,12 @@ local function classify_line(line)
     return "open", false
   end
 
+  -- `end, 100)`, `end, { desc = "" })`, `end)(x)`: the function's `end` with
+  -- more arguments of the call behind it.
+  if trimmed:match("^end%f[^%w_]") then
+    return "close", nil
+  end
+
   return "content", nil
 end
 

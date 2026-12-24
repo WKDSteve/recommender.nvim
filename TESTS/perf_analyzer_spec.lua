@@ -336,6 +336,16 @@ return function(H)
     "end",
     "table.insert(t, 1)",
   }), 0, "a line that starts with `end` closes its block, whatever follows on it")
+  for _, tail in ipairs({ "end, 100)", "end, { desc = 'x' })", "end, {", "end)(1)" }) do
+    local lines = { "for i = 1, 10 do", "  run(function()", "    a()", "  " .. tail }
+    if tail:sub(-1) == "{" then
+      vim.list_extend(lines, { "    desc = 'x',", "  })" })
+    end
+    vim.list_extend(lines, { "  table.insert(t, i)", "end" })
+    H.eq(#analyze(lines), 1, "`" .. tail .. "` closes the function, not the loop")
+    vim.list_extend(lines, { "table.insert(t, 1)", "table.insert(t, 2)" })
+    H.eq(analyze(lines)[1].count, 1, "`" .. tail .. "` leaves nothing open behind the loop")
+  end
   H.eq(
     #analyze({ "function M.f(x)", "  for i = 1, x do", "  end", "  table.insert(t, 1)", "end" }),
     0,
