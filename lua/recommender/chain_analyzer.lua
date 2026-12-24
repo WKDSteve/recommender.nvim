@@ -29,6 +29,16 @@ local function make_extractor(ident)
   end
 end
 
+---@internal
+---Whether a part of `chain` starts with a digit. `3.14` or a version string in
+---quotes matches the chain pattern, but no name starts with a digit, and
+---`local 14 = 3.14` is not even valid code.
+---@param chain string
+---@return boolean
+local function has_numeric_part(chain)
+  return chain:find("^%d") ~= nil or chain:find("%.%d") ~= nil
+end
+
 ---Build an analyzer module for one language.
 ---@param spec recommender.ChainSpec
 ---@return table analyzer  Module with `analyze(threshold, custom_aliases, bl, lines)`
@@ -55,7 +65,7 @@ function M.make(spec)
 
     for _, line in ipairs(lines) do
       for _, chain in ipairs(extract_chains(line)) do
-        if not blacklist.is_blacklisted(chain, bl) then
+        if not has_numeric_part(chain) and not blacklist.is_blacklisted(chain, bl) then
           counts[chain] = (counts[chain] or 0) + 1
         end
       end

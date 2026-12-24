@@ -23,6 +23,11 @@ return function(H)
   local custom = ruby.analyze(1, { ["File.dirname"] = "dn" }, {}, { "File.dirname" })
   H.eq(H.find(custom, "File.dirname").alias, "dn = File.dirname # alias", "custom alias replaces the derived name")
 
+  -- A number is not a chain: `local 14 = 3.14` would not even parse -------------
+  local numbers = ruby.analyze(1, {}, {}, { "x = 3.14 + 10.0.1", 'v = "1.2.3"', "a.b2.c(0.5)" })
+  H.eq(#numbers, 2, "only the two name chains remain")
+  H.ok(H.find(numbers, "a.b2.c") and H.find(numbers, "a.b2"), "a digit inside or after a name is fine")
+
   -- Bad specs fail at construction, not at the first analyze() ---------------------
   H.ok(not pcall(make, { ident = "%w_" }), "a spec without `fmt` is rejected")
   H.ok(not pcall(make, "x"), "a non-table spec is rejected")
