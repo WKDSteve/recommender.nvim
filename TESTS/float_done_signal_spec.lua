@@ -139,6 +139,39 @@ return function(H)
     )
   end
 
+  -- The first changed line stands in the middle of a multi-line construct: the declaration goes above it ---
+  do
+    ---@param before string[]
+    ---@param changed integer  1-based line :Replace rewrites
+    ---@param replacement string
+    ---@return string
+    local function run(before, changed, replacement)
+      local win, buf = target(before)
+      vim.bo[buf].filetype = "lua"
+      api.nvim_win_set_cursor(win, { #before, 0 })
+      fa.register_replace_finish(win, vim.deepcopy(before), "local fn = vim.fn", { signal = true, old = "vim.fn" })
+      api.nvim_buf_set_lines(buf, changed - 1, changed, false, { replacement })
+      fire({ reason = "applied", applied = true, files = 1, spots = 1, old = "vim.fn", new = "fn" })
+      return lines_of(buf)
+    end
+
+    H.eq(
+      run({ "local a = 1", "local t = {", "  vim.fn.x(),", "}" }, 3, "  fn.x(),"),
+      "local a = 1|local fn = vim.fn|local t = {|  fn.x(),|}",
+      "signal: above the table constructor, not inside it"
+    )
+    H.eq(
+      run({ "foo(a,", "  b,", "  vim.fn.x())" }, 3, "  fn.x())"),
+      "local fn = vim.fn|foo(a,|  b,|  fn.x())",
+      "signal: above the call, not between its arguments"
+    )
+    H.eq(
+      run({ "local function f()", "  local y = 2", "  return g({", "    vim.fn.x(y),", "  })", "end" }, 4, "    fn.x(y),"),
+      "local function f()|  local y = 2|local fn = vim.fn|  return g({|    fn.x(y),|  })|end",
+      "signal: above the statement, still inside the function"
+    )
+  end
+
   for _, buf in ipairs(created) do
     pcall(api.nvim_buf_delete, buf, { force = true })
   end

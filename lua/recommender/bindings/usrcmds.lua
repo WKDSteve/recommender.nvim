@@ -367,6 +367,9 @@ local function scan_tree(state, cfg, req, analyzer)
   end
 
   local my_generation = _scan_generation
+  -- Only a refresh starts with the float open (a new command closes it instead). `q`/`<Esc>` close it inside
+  -- ui.kit, which cancels nothing here, so the result of a refresh looks again.
+  local refreshing = rendering.is_open()
 
   local handle = progress.create(cfg.progress_style)
   _active_progress_handle = handle
@@ -415,7 +418,7 @@ local function scan_tree(state, cfg, req, analyzer)
         -- batches (and never calls on_done at all) once is_cancelled()
         -- turns true -- kept so a future change to that scheduling
         -- can't silently open a float behind whatever superseded it.
-        if is_cancelled() then
+        if is_cancelled() or (refreshing and not rendering.is_open()) then
           return
         end
         guarded(function()

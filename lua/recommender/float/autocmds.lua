@@ -125,9 +125,47 @@ local function anchor_at_cursor(target_win, snapshot)
   return { buf = buf, mark = ok and mark or nil, snapshot = snapshot }
 end
 
+---Tree-sitter nodes that hold statements: a declaration may stand between their children.
+---@type table<string, true>
+local STATEMENT_CONTAINERS = { chunk = true, block = true, module = true }
+
+---@internal
+---The row (0-based) a new statement can be inserted above, for a wanted row `row`: the first line of the outermost
+---construct that starts above `row` and reaches it (a multi-line table constructor, call or expression) without
+---leaving the block around it. `row` itself without a parser, or inside code that does not parse.
+---@param buf integer
+---@param row integer
+---@return integer
+local function statement_row(buf, row)
+  local ok, parser = pcall(vim.treesitter.get_parser, buf)
+  if not ok or not parser then
+    return row
+  end
+  local parsed, trees = pcall(parser.parse, parser)
+  if not parsed or not trees or not trees[1] then
+    return row
+  end
+  local line = api.nvim_buf_get_lines(buf, row, row + 1, false)[1] or ""
+  local col = (line:find("%S") or 1) - 1
+  local node = trees[1]:root():named_descendant_for_range(row, col, row, col)
+  local best = row
+  while node and not STATEMENT_CONTAINERS[node:type()] do
+    if node:type() == "ERROR" then
+      break
+    end
+    local start_row = node:start()
+    if start_row < best then
+      best = start_row
+    end
+    node = node:parent()
+  end
+  return best
+end
+
 ---@internal
 ---Insert `alias_text` as its own line into `target_win`: above the cursor line of before :Replace, or above the
 ---first line :Replace changed when that comes earlier -- the declaration must precede every use it now serves.
+---A row in the middle of a multi-line construct moves up to where that construct starts.
 ---The cursor goes to the declaration, as `nvim_put` would have left it.
 ---@param target_win integer
 ---@param anchor Recommender.ReplaceAnchor|nil
@@ -155,6 +193,7 @@ local function insert_alias(target_win, anchor, alias_text)
       break
     end
   end
+  row = statement_row(buf, row)
   api.nvim_buf_set_lines(buf, row, row, false, { alias_text })
   api.nvim_win_set_cursor(target_win, { row + 1, 0 })
 end
