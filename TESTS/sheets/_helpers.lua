@@ -266,6 +266,17 @@ function _G.apply(old, new)
   end)
 end
 
+---The status line as it stands on the screen, not worked out anew: what the plugin has not asked Neovim to redraw is
+---not in it. 'laststatus' is 2 or 3 and there is one window, so it is the row above the command line.
+---@return string
+function _G.bar()
+  local cells = {}
+  for col = 1, vim.o.columns do
+    cells[col] = vim.fn.screenstring(vim.o.lines - vim.o.cmdheight, col)
+  end
+  return table.concat(cells)
+end
+
 ---Put plugins only a `-live` sheet loads (replacer.nvim, telescope.nvim, plenary.nvim) on the runtimepath; false
 ---when one is missing. Looked up in $<NAME>_DIR, .deps/<name> and a sibling of the project root, and where lazy.nvim
 ---installed it on this machine (stdpath() is the child's sandbox, so that folder comes from the environment).

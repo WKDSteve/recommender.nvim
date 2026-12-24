@@ -1,3 +1,4 @@
+-- ui.nvim's badge in a real status line: rec-statusline-variant.sheet.lua.
 -- Live check: the statusline component, section 11 (task recommender.nvim/testblatt-bindings-checkliste; ALL/manual-test-checklists/recommender.md).
 return {
   id = "rec.statusline",
@@ -66,5 +67,4 @@ return {
     },
     { expect = [[_G.eq(_G.sl.status(), "")]], note = "empty, never an error" },
   },
-  manual = { "ui.nvim's recommender_badge in a real statusline variant: it appears, disappears and does not lag while typing" },
 }
