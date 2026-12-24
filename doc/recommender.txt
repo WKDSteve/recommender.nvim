@@ -40,8 +40,8 @@ Example — if `vim.api` appears 6 times the plugin suggests: >
 
   local api = vim.api
 <
-Two analysis backends are available: a fast regex scanner and a precise
-Tree-sitter-based scanner. Results are shown in a floating window with
+Five analyzers are available, see |recommender-analyzers|. The default is a
+fast regex scanner for Lua. Results are shown in a floating window with
 navigation, insert, yank, and batch-insert keymaps.
 
 ==============================================================================
@@ -52,6 +52,8 @@ navigation, insert, yank, and batch-insert keymaps.
     via `lib.nvim.bindings.usercmd.composer`, with no fallback (`notify`/`map`
     specifically still degrade to a native fallback if somehow absent at
     that call site, but the command layer itself does not)
+  * ui.nvim (WKDSteve/ui.nvim) — required; the suggestion float is built on
+    `ui.kit`, and `setup()` fails without it
   * (optional) Lua Tree-sitter parser — only needed for `analyzer = "treesitter"`
     Install with: `:TSInstall lua`
 
@@ -61,7 +63,7 @@ navigation, insert, yank, and batch-insert keymaps.
 lazy.nvim: >
   {
     "WKDSteve/recommender.nvim",
-    dependencies = { "WKDSteve/lib.nvim" },
+    dependencies = { "WKDSteve/lib.nvim", "WKDSteve/ui.nvim" },
     ft  = { "lua" },
     cmd = { "Recommender" },
     config = function()
@@ -72,7 +74,7 @@ lazy.nvim: >
 packer.nvim: >
   use {
     "WKDSteve/recommender.nvim",
-    requires = { "WKDSteve/lib.nvim" },
+    requires = { "WKDSteve/lib.nvim", "WKDSteve/ui.nvim" },
     config = function()
       require("recommender").setup()
     end,
@@ -80,6 +82,7 @@ packer.nvim: >
 <
 vim-plug: >
   Plug 'WKDSteve/lib.nvim'
+  Plug 'WKDSteve/ui.nvim'
   Plug 'WKDSteve/recommender.nvim'
 
   lua require("recommender").setup()
