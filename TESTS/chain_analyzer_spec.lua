@@ -28,6 +28,19 @@ return function(H)
   H.eq(#numbers, 2, "only the two name chains remain")
   H.ok(H.find(numbers, "a.b2.c") and H.find(numbers, "a.b2"), "a digit inside or after a name is fine")
 
+  -- One name never stands for two chains: "insert all" would shadow the first --
+  local clash = ruby.analyze(1, {}, {}, { "vim.api", "foo.api", "bar.baz" })
+  H.eq(H.find(clash, "vim.api").alias, "vim_api = vim.api # alias", "a clashing name takes the whole chain")
+  H.eq(H.find(clash, "foo.api").alias, "foo_api = foo.api # alias", "both sides of the clash are renamed")
+  H.eq(H.find(clash, "bar.baz").alias, "baz = bar.baz # alias", "a name without a clash stays short")
+
+  local kept = ruby.analyze(1, { ["vim.api"] = "api" }, {}, { "vim.api", "foo.api" })
+  H.eq(H.find(kept, "vim.api").alias, "api = vim.api # alias", "a custom alias keeps its name")
+  H.eq(H.find(kept, "foo.api").alias, "foo_api = foo.api # alias", "the derived name makes way for it")
+
+  local numbered = ruby.analyze(1, { ["x.y"] = "vim_api" }, {}, { "vim.api", "foo.api", "x.y" })
+  H.eq(H.find(numbered, "vim.api").alias, "vim_api_2 = vim.api # alias", "a taken long name is numbered")
+
   -- Bad specs fail at construction, not at the first analyze() ---------------------
   H.ok(not pcall(make, { ident = "%w_" }), "a spec without `fmt` is rejected")
   H.ok(not pcall(make, "x"), "a non-table spec is rejected")

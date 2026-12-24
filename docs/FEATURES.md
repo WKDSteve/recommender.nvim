@@ -214,7 +214,9 @@ blacklist blocks `vim.fn`, `vim.fn.expand`, and every other `vim.fn.*` chain.
 
 Overrides the generated alias name for any chain. Built-in defaults cover
 common chains (`vim.api` → `api`, `table.insert` → `tbl_insert`, …); `setup()`
-extends or overrides them.
+extends or overrides them. A derived name that would stand for two different
+chains (`vim.api`, `foo.api`) takes the whole chain instead (`foo_api`), so
+"insert all" never writes two declarations that shadow each other.
 
 - **Module:** `custom_aliases.lua`
 - **Config:** `opts.custom_aliases`
