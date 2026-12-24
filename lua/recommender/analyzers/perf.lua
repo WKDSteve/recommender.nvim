@@ -122,6 +122,11 @@ local function classify_line(line)
   local lw = last_word(trimmed)
 
   if lw == "end" then
+    -- A line that starts with `end` closes an earlier block; a function
+    -- written behind it on the same line is complete in itself.
+    if trimmed:match("^end%f[^%w_]") then
+      return "close", nil
+    end
     -- Single-line block: opens and closes on the same physical line, net
     -- depth 0 (e.g. `for i=1,3 do print(i) end`, `if x then return end`).
     local body = trimmed:match("^(.-)%send$") or trimmed
