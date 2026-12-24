@@ -79,10 +79,7 @@ return {
       note = "the patterns only in comments and a string",
     },
     { keys = ":Recommender perf 1<CR>" },
-    { wait = "_G.open_float()" },
-    {
-      expect = [[_G.has(_G.text(), "table.insert(...) (3 hits)") and _G.has(_G.text(), "ipairs(...) (1 hits)")]],
-      note = "the documented limit of a line-based tracker: it misfires in comments and strings",
-    },
+    { wait = [[pcall(_G.noted, "No suggestions (threshold: 1)")]] },
+    { expect = "#_G.floats() == 0", note = "comments and strings are not code: no finding" },
   },
 }

@@ -61,8 +61,8 @@ measurement. `perf` flags only those four — nothing else:
 - **Config:** same `opts.threshold`/`opts.blacklist`/`opts.custom_aliases` knobs as the other analyzers (see [Configuration](configuration.md)); `opts.custom_aliases` lets you override the exact tip text per pattern key (e.g. `custom_aliases["table.insert(...)"] = "..."`)
 
 Loop detection is a lightweight line-based block tracker (for/while/repeat
-vs. if/function/do), not a real parser — like `regex`, it can misfire
-inside comments or string literals. `Enter`/`A` insert the tip as a plain
+vs. if/function/do), not a real parser. Comments and the contents of
+strings are skipped. `Enter`/`A` insert the tip as a plain
 `-- perf: ...` comment, never an automatic rewrite: the concrete
 replacement depends on variable names/context this analyzer can't safely
 infer, so nothing is rewritten for you.

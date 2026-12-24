@@ -560,8 +560,8 @@ show a real, repeatable win in the same benchmark run:
                                      for `%5.2f` or many operands)
 
 "In a loop" is detected via a lightweight line-based block tracker
-(for/while/repeat vs. if/function/do) — not a real parser, so like `regex`
-it can misfire inside comments or string literals.
+(for/while/repeat vs. if/function/do) — not a real parser. Comments and the
+contents of strings are skipped.
 
 `Enter`/`A` insert the tip as a plain `-- perf: ...` comment, never an
 automatic rewrite — the concrete replacement depends on variable
