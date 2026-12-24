@@ -273,4 +273,32 @@ return function(H)
       "a block opened by `}) do` takes the depth after its line as base"
     )
   end
+
+  -- Comments and string contents are not code --------------------------------
+  H.eq(
+    #analyze({ "for i = 1, 10 do -- each", "  table.insert(t, i)", "end" }),
+    1,
+    "a trailing comment on the for line does not hide the loop"
+  )
+  H.eq(
+    #analyze({ "for i = 1, 10 do", "  x()", "end -- for", "table.insert(t, 1)" }),
+    0,
+    "a trailing comment on the end line does not keep the loop open"
+  )
+  H.eq(
+    #analyze({ "for i = 1, 10 do", "  -- table.insert(t, i)", "  log('string.format(x)')", "end" }),
+    0,
+    "a commented-out or quoted call is no finding"
+  )
+  H.eq(#analyze({ "-- for _, v in ipairs(t) do", "local s = 'for _, v in ipairs(t) do'" }), 0, "nor is a quoted loop")
+  H.eq(
+    #analyze({ "for i = 1, 10 do", "  --[[", "  end", "  ]]", "  table.insert(t, i)", "end" }),
+    1,
+    "an end inside a block comment closes nothing"
+  )
+  H.eq(
+    #analyze({ "for i = 1, 10 do", "  local s = [==[", "end", "]==]", "  table.insert(t, s)", "end" }),
+    1,
+    "nor does one inside a long string"
+  )
 end
