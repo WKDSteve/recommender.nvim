@@ -75,6 +75,7 @@ question each page answers.
 ### The Rest
 
 - [Features](docs/FEATURES.md) — everything this plugin does, in one file: what it analyses, what it suggests from that, and the [perf analyzer](docs/FEATURES.md#perf-analyzer-analyzer--perf)'s own benchmark.
+- [Glossary](docs/GLOSSARY.md) — the terms this plugin uses, and what they mean here.
 - [Examples](docs/examples.md) — a worked before/after of the suggestion float.
 - [Bindings cheatsheet](docs/BINDINGS.md) — every keymap, command and autocommand in one reference.
 - [Workflow](docs/WORKFLOW.md) — when to run the analysis and what to do with the answer, rather than what it reports.
