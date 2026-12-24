@@ -37,10 +37,17 @@ vim.api.nvim_create_user_command("RecPtyNotes", function()
 end, {})
 -- Whether the run-end watcher of recommender is still armed, for the tmux case.
 vim.api.nvim_create_user_command("RecPtyArmed", function()
-  local ok, list = pcall(vim.api.nvim_get_autocmds, { group = "RecommenderNvimReplaceInsert" })
-  vim.cmd.echo(vim.fn.string("ARMED: " .. tostring(ok and #list > 0)))
+  local function armed()
+    local ok, list = pcall(vim.api.nvim_get_autocmds, { group = "RecommenderNvimReplaceInsert" })
+    return ok and #list > 0
+  end
+  -- it may still be about to go
+  vim.wait(10000, function()
+    return not armed()
+  end)
+  vim.cmd.echo(vim.fn.string("ARMED: " .. tostring(armed())))
 end, {})
--- Every ReplacerDone, so the spec can tell "never fired" from "fired, not applied".
+-- Every ReplacerDone, so the spec can tell "never fired" from "fired, not applied". The command waits for the first one.
 local done = {}
 vim.api.nvim_create_autocmd("User", {
   pattern = "ReplacerDone",
@@ -50,6 +57,9 @@ vim.api.nvim_create_autocmd("User", {
   end,
 })
 vim.api.nvim_create_user_command("RecPtyDone", function()
+  vim.wait(10000, function()
+    return #done > 0
+  end)
   vim.cmd.echo(vim.fn.string("DONE: [" .. table.concat(done, ",") .. "]"))
 end, {})
 
@@ -75,6 +85,15 @@ elseif case == "tmux" then
     fzf_tmux_opts = { ["-d"] = "19" },
     keymap = { builtin = { ["<F5>"] = false } },
   }
+end
+
+if case == "tmux" then
+  -- The pane of fzf-tmux gets the environment of the tmux session, not that of this editor, and fzf-tmux hands over
+  -- only the FZF_DEFAULT_* names. Without $FZF_LUA_SERVER the command that fills the list asks no editor (or the one
+  -- the tests run in, by $NVIM), and the list stays at 0/0.
+  require("fzf-lua")
+  local set = vim.system({ "tmux", "set-environment", "FZF_LUA_SERVER", vim.g.fzf_lua_server }):wait()
+  assert(set.code == 0, "tmux set-environment: " .. tostring(set.stderr))
 end
 
 require("pickers").setup({ engine = "fzf" })
