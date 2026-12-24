@@ -67,7 +67,14 @@ local fzf = {}
 if case == "split" then
   fzf = { winopts = { split = "enew" } }
 elseif case == "tmux" then
-  fzf = { fzf_bin = "fzf-tmux", fzf_tmux_opts = { ["-d"] = "60%" } }
+  -- Lines, not a percentage: fzf-tmux makes `split-window -p` of "60%", which tmux 3.4 refuses ("size missing").
+  -- No <F5> (turn the preview): fzf-lua binds it with `transform` under fzf-tmux, and fzf before 0.45 ends with
+  -- "unknown action". Either way no pane opens and the picker never shows (Ubuntu 24.04 has both versions).
+  fzf = {
+    fzf_bin = "fzf-tmux",
+    fzf_tmux_opts = { ["-d"] = "19" },
+    keymap = { builtin = { ["<F5>"] = false } },
+  }
 end
 
 require("pickers").setup({ engine = "fzf" })
