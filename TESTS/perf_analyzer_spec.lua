@@ -328,6 +328,14 @@ return function(H)
     "end",
     "table.insert(t, 1)",
   }), 0, "`end, function(b)` swaps one function for the next, and the loop still closes")
+  H.eq(#analyze({
+    "for i = 1, 10 do",
+    "  run(function(a)",
+    "    a()",
+    "  end, function() return end)",
+    "end",
+    "table.insert(t, 1)",
+  }), 0, "a line that starts with `end` closes its block, whatever follows on it")
   H.eq(
     #analyze({ "function M.f(x)", "  for i = 1, x do", "  end", "  table.insert(t, 1)", "end" }),
     0,
