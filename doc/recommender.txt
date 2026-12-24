@@ -47,7 +47,7 @@ navigation, insert, yank, and batch-insert keymaps.
 ==============================================================================
 2. REQUIREMENTS                                *recommender-requirements*
 
-  * Neovim >= 0.9
+  * Neovim >= 0.11
   * lib.nvim (WKDSteve/lib.nvim) — required; `:Recommender` is registered
     via `lib.nvim.bindings.usercmd.composer`, with no fallback (`notify`/`map`
     specifically still degrade to a native fallback if somehow absent at

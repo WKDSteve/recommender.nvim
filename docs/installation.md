@@ -4,7 +4,7 @@
 
 | Tool | Required | Purpose |
 |------|----------|---------|
-| Neovim | **>= 0.9** | core |
+| Neovim | **>= 0.11** | core |
 | [lib.nvim](https://github.com/WKDSteve/lib.nvim) | **required** | `:Recommender` is registered via `lib.nvim.bindings.usercmd.composer`, no fallback (`notify`/`map` specifically still degrade to a native fallback if somehow absent at that call site, but the command layer itself does not) |
 | [ui.nvim](https://github.com/WKDSteve/ui.nvim) | **required** | `bindings/usrcmds.lua` requires `ui.kit` at module load (the suggestion float's `ui.kit.select` picker) — `require("recommender").setup()` fails without it, no fallback |
 | Lua Tree-sitter parser | optional | needed for `analyzer = "treesitter"`, and only in the buffer scope; the module is required the first time that analyzer is actually selected, so the others never pay for it |
