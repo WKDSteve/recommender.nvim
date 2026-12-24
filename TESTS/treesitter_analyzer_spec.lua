@@ -77,16 +77,9 @@ return function(H)
   H.eq(ranked[#ranked].count, 1, "lowest count last")
 
   -- M.analyze() end-to-end ------------------------------------------------
-  -- `collect_chains`'s query matches on `dot_index_expression` (a plain
-  -- dotted access, e.g. `vim.api`) and `function_call` (a call, capturing
-  -- its `name:` field when that's itself a dotted access, e.g.
-  -- `vim.api.nvim_buf_get_lines(...)`). Both patterns can match the very
-  -- same node -- a called chain like `vim.api.nvim_buf_get_lines` is a
-  -- `dot_index_expression` in its own right, so it is picked up once as a
-  -- plain field access and once as a call target, hence count 2 below (not
-  -- 1) for each fully-qualified call. `vim.api` is also a
-  -- `dot_index_expression` in its own right (nested inside each outer
-  -- chain), so it is picked up too, once per statement.
+  -- One occurrence in the source counts once, called or not: the threshold is the
+  -- number of repeats. `vim.api` is a `dot_index_expression` in its own right
+  -- (nested inside each outer chain), so it is picked up once per statement.
   local calls_buf = H.scratch({
     "local a = vim.api.nvim_buf_get_lines(0, 0, -1, false)",
     "local b = vim.api.nvim_buf_set_lines(0, 0, -1, false, {})",
@@ -96,9 +89,9 @@ return function(H)
   H.wipe(calls_buf)
   H.eq(#found, 4, "the three full call chains plus the vim.api prefix they share")
   H.eq(found_ok, true, "a working Tree-sitter parse reports ok = true, even with results")
-  H.eq(H.find(found, "vim.api.nvim_buf_get_lines").count, 2, "matched as both a field access and a call target")
-  H.eq(H.find(found, "vim.api.nvim_buf_set_lines").count, 2, "same double-match for the second call")
-  H.eq(H.find(found, "vim.api.nvim_win_get_buf").count, 2, "same double-match for the third call")
+  H.eq(H.find(found, "vim.api.nvim_buf_get_lines").count, 1, "a called chain counts once, not as access and call")
+  H.eq(H.find(found, "vim.api.nvim_buf_set_lines").count, 1, "same for the second call")
+  H.eq(H.find(found, "vim.api.nvim_win_get_buf").count, 1, "same for the third call")
   H.eq(H.find(found, "vim.api").count, 3, "the shared prefix, matched once per statement as a nested field access")
   H.eq(
     H.find(found, "vim.api.nvim_buf_get_lines").alias,

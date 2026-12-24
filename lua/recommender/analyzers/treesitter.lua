@@ -44,14 +44,10 @@ local function collect_chains(bufnr, bl)
   local root = trees[1]:root()
   local src = table.concat(vim.api.nvim_buf_get_lines(bufnr, 0, -1, false), "\n")
 
-  local ok_q, query = pcall(
-    ts.query.parse,
-    "lua",
-    [[
-    (dot_index_expression) @field
-    (function_call name: (dot_index_expression) @call)
-  ]]
-  )
+  -- Only the access node: the name of a called chain is a
+  -- `dot_index_expression` too, so a second pattern for calls would count
+  -- every call twice.
+  local ok_q, query = pcall(ts.query.parse, "lua", "(dot_index_expression) @field")
   if not ok_q then
     return {}, false
   end
