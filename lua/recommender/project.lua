@@ -219,7 +219,10 @@ function M.find_files_async(analyzer_name, root, ignore, max_files, opts)
   end
 
   local function scan_dir(dir)
-    uv.fs_scandir(dir, function(_, handle)
+    -- A filesystem root lost its slash below: "C:" would list the drive's
+    -- current directory, "" nothing.
+    local listed = (dir == "" or dir:match("^%a:$")) and dir .. "/" or dir
+    uv.fs_scandir(listed, function(_, handle)
       vim.schedule(function()
         pending = pending - 1
         if handle and not (opts.is_cancelled and opts.is_cancelled()) then

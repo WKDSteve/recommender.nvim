@@ -139,6 +139,35 @@ return function(H)
     H.falsy(on_done_called, "cancelling mid-walk must stop it before on_done")
   end
 
+  -- A filesystem root keeps its slash: "C:" alone is the current directory of
+  -- the drive, not its root, and "" is no directory at all. The listing is
+  -- stubbed, so nothing outside the fixture is read.
+  do
+    local uv = vim.uv or vim.loop
+    local real_scandir = uv.fs_scandir
+    local asked = {}
+    uv.fs_scandir = function(dir, callback)
+      asked[#asked + 1] = dir
+      callback("stubbed", nil)
+    end
+    local finished = 0
+    local ok, err = pcall(function()
+      for _, given in ipairs({ "/", "C:/", "C:\\", root .. "/" }) do
+        project.find_files_async("regex", given, {}, 0, {
+          on_done = function()
+            finished = finished + 1
+          end,
+        })
+      end
+      H.wait_until(function()
+        return finished == 4
+      end, "every stubbed walk finished")
+    end)
+    uv.fs_scandir = real_scandir
+    H.ok(ok, err)
+    H.eq(table.concat(asked, "|"), "/|C:/|C:/|" .. root, "the directory each walk starts in")
+  end
+
   -- Reading -------------------------------------------------------------------
   local lines, skipped = project.read_lines({ root .. "/a.lua", root .. "/src/b.lua" })
   H.eq(#lines, 2, "one entry per line across all files")
