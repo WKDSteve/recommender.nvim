@@ -126,7 +126,7 @@ For `analyzer = "perf"`, "alias" above means the pattern's advisory
 Enabled with the `-r` / `--replace` flag. When replace mode is active, pressing `Enter` on a suggestion:
 
 1. Runs `:Replace <chain> <alias> %` to substitute all occurrences in the current buffer (never in the other files a `path` or `cwd` scope scanned).
-2. After the replace completes, inserts the `local alias = chain` declaration.
+2. After the replace completes, inserts the `local alias = chain` declaration above the cursor line or the first changed line, never inside a multi-line table constructor, call or expression.
 
 **Requires** a `:Replace` user command to be available (e.g., from a surround/replace plugin). [replacer.nvim](https://github.com/WKDSteve/replacer.nvim) provides one.
 

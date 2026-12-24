@@ -409,6 +409,9 @@ Enabled with `-r` or `--replace`. When `Enter` is pressed in the float:
    precedes every use it serves. This holds after apply-all (`<C-a>`) and
    after replace-and-reopen (`<C-r>`) too, which leave the cursor elsewhere.
    The cursor ends on the declaration.
+   A line in the middle of a multi-line table constructor, call or expression
+   moves up to where that construct starts (needs a tree-sitter parser for the
+   buffer).
 
 If `:Replace` is not available, replace mode falls back to a plain alias
 insert (same as normal mode). The same happens when the suggestion is not an
@@ -459,7 +462,8 @@ blocks, however large the tree — with `config.progress_style` (see
 |recommender-config-progress-style|) tracking it. Any later run (another
 invocation of any scope, or an ignore/un-ignore refresh) and closing the float
 with `:Recommender` supersede a scan that is still running, so old results
-never replace newer ones.
+never replace newer ones. A float closed with `q` or `<Esc>` while a refresh
+scans stays closed.
 
 ------------------------------------------------------------------------------
 9.2 cfile                                         *recommender-cfile-scope*

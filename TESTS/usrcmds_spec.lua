@@ -318,6 +318,36 @@ return function(H)
       vim.cmd("Recommender")
       finish_scan(2)
       H.eq(#titles, 1, "a float closed by the command is not reopened by a pending scan")
+
+      -- `q`/`<Esc>` close the float inside ui.kit, without the command: a refresh still scanning stays silent.
+      local keymaps = require("recommender.float.keymaps")
+      local attach, state = keymaps.attach_extra, nil
+      local open = rendering.open
+      rendering.open = function(items, title)
+        open(items, title)
+        return { bufnr = buf }
+      end
+      keymaps.attach_extra = function(_, s)
+        state = s
+      end
+      local refreshed, refresh_err = pcall(function()
+        float_open = false
+        vim.cmd("Recommender cwd")
+        H.wait_until(function()
+          return #scans == 3
+        end, "the third cwd scan started")
+        finish_scan(3)
+        H.eq(#titles, 2, "the cwd run opened its float")
+        state.refresh()
+        finish_scan(4)
+        H.eq(#titles, 3, "a refresh updates the open float")
+        state.refresh()
+        float_open = false -- q
+        finish_scan(5)
+        H.eq(#titles, 3, "a float closed with q is not reopened by a pending refresh")
+      end)
+      keymaps.attach_extra, rendering.open = attach, open
+      H.ok(refreshed, refresh_err)
     end)
 
     rendering.open, rendering.close, rendering.is_open = saved.open, saved.close, saved.is_open
