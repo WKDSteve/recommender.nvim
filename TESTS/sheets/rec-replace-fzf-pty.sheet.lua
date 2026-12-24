@@ -23,6 +23,12 @@ local NO_FZF = [[(function()
   return true
 end)()]]
 
+-- fzf draws its prompt before it has read a line, and a key pressed then closes it with nothing selected: only its
+-- counter ("6/6 (0)": all of them listed, none marked) says that it is ready for one.
+local function listed(n, note)
+  return { see = ("%d/%d ("):format(n, n), timeout = 45000, note = note }
+end
+
 local function start(note)
   return {
     {
@@ -35,7 +41,7 @@ local function start(note)
     { wait = "_G.open_float()", timeout = 5000 },
     { keys = "<CR>", timeout = 15000, note = "the alpha.one chain" },
     { see = "Select matches>", timeout = 45000, note = "replacer's fzf picker opens in a terminal" },
-    { see = "local v6 = alpha.one(6)", timeout = 20000, note = "rg's matches are listed" },
+    listed(6, "rg's matches are listed"),
   }
 end
 
@@ -117,7 +123,7 @@ parts[#parts + 1] = start("replace and reopen")
 local reopen = {}
 for i = 1, 6 do
   if i > 1 then
-    reopen[#reopen + 1] = { see = "Select matches>", timeout = 45000, note = ("picker %d"):format(i) }
+    reopen[#reopen + 1] = listed(7 - i, ("picker %d lists the matches that are left"):format(i))
   end
   reopen[#reopen + 1] = { expect = "not (" .. DECL_ANY .. ")", note = ("no declaration while picker %d is open"):format(i) }
   reopen[#reopen + 1] = { keys = "<C-r>", timeout = 15000 }
