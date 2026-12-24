@@ -183,4 +183,49 @@ return function(H)
       end
     end
   end
+
+  -- insert all: one declaration per distinct line ----------------------------
+  -- The treesitter analyzer declares a shared prefix, so several suggestions
+  -- carry the very same `local api = vim.api`.
+  do
+    local target = open_window("", true)
+    local target_buf = api.nvim_win_get_buf(target)
+    local float_buf = api.nvim_create_buf(false, true)
+
+    local saved_source_win, saved_close, saved_notify = rendering.source_win, rendering.close, vim.notify
+    rendering.source_win = target
+    rendering.close = function() end
+    vim.notify = function() end
+
+    local bound = fk.attach_extra(float_buf, {
+      visible = {
+        { chain = "vim.api.nvim_a", count = 2, alias = "local api = vim.api" },
+        { chain = "vim.api.nvim_b", count = 2, alias = "local api = vim.api" },
+        { chain = "vim.fn.getcwd", count = 2, alias = "local getcwd = vim.fn.getcwd" },
+      },
+      ignored = {},
+    }, nil)
+    local insert_all
+    for _, map in ipairs(api.nvim_buf_get_keymap(float_buf, "n")) do
+      if map.lhs == "A" then
+        insert_all = map.callback
+      end
+    end
+    H.ok(bound and insert_all, "A is bound in the float buffer")
+    insert_all()
+    H.wait_until(function()
+      return api.nvim_buf_line_count(target_buf) > 1
+    end, "insert all wrote into the target buffer")
+    local lines = api.nvim_buf_get_lines(target_buf, 0, -1, false)
+
+    rendering.source_win, rendering.close, vim.notify = saved_source_win, saved_close, saved_notify
+    close_window(target)
+    api.nvim_buf_delete(float_buf, { force = true })
+
+    H.eq(
+      table.concat(lines, "|"),
+      "local api = vim.api|local getcwd = vim.fn.getcwd|",
+      "each declaration is inserted once, in suggestion order"
+    )
+  end
 end

@@ -220,9 +220,14 @@ function M.attach_extra(bufnr, state, user)
             return
           end
 
-          local all_aliases = {}
+          -- Several chains may share one declaration (a treesitter prefix
+          -- alias); each line is inserted once.
+          local all_aliases, seen = {}, {}
           for _, item in ipairs(state.visible) do
-            all_aliases[#all_aliases + 1] = item.alias
+            if not seen[item.alias] then
+              seen[item.alias] = true
+              all_aliases[#all_aliases + 1] = item.alias
+            end
           end
 
           local target_win = find_target_window()
