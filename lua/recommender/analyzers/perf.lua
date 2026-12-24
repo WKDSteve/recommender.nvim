@@ -129,7 +129,7 @@ local function classify_line(line)
       local is_loop = body:match("^for%f[%s]") ~= nil or body:match("^while%f[%s]") ~= nil
       return "single", is_loop
     end
-    if body:find("%sthen%s") then
+    if body:find("%sthen%s") or body:find("%f[%w_]function%f[^%w_]") then
       return "single", false
     end
     return "close", nil
@@ -153,6 +153,16 @@ local function classify_line(line)
 
   if trimmed:match("^until%f[%s]") or trimmed == "until" then
     return "close", nil
+  end
+
+  -- A function header that ends the line opens a block of its own, whose `end`
+  -- would otherwise close the enclosing loop. `end, function()` closes one
+  -- function and opens the next, so the depth stays.
+  if trimmed:find("%f[%w_]function%f[^%w_][%s%w_%.:]*%b()$") then
+    if trimmed:match("^end%f[^%w_]") then
+      return "content", nil
+    end
+    return "open", false
   end
 
   return "content", nil
