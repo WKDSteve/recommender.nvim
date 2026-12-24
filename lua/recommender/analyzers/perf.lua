@@ -159,22 +159,22 @@ local function classify_line(line)
 end
 
 ---@internal
----Net change of table-constructor depth over `line`: `{` minus `}`, skipping
----quoted strings, `--` comments and long brackets (`[[ ]]`, `[==[ ]==]`,
----`--[[ ]]`). A long bracket left open at the end of the line is returned as
----its closing delimiter and passed back in for the next line, so a brace in a
----multi-line long string or block comment never shifts the depth.
+---`line` without its `--` comments and with the contents of strings removed
+---(the quotes stay; a long string becomes `""`), so that no keyword, call or
+---brace inside either is read as code. A long bracket left open at the end of
+---the line is returned as its closing delimiter and passed back in for the
+---next line, which covers multi-line long strings and block comments.
 ---@param line string
 ---@param long_close string|nil  Closing delimiter of a long bracket open from an earlier line.
----@return integer delta
+---@return string code
 ---@return string|nil long_close  Closing delimiter still open at the end of `line`.
-local function brace_delta(line, long_close)
-  local delta, quote = 0, nil
+local function code_of(line, long_close)
+  local out, quote = {}, nil
   local i = 1
   if long_close then
     local _, e = line:find(long_close, 1, true)
     if not e then
-      return 0, long_close
+      return "", long_close
     end
     i = e + 1
   end
@@ -185,30 +185,43 @@ local function brace_delta(line, long_close)
         i = i + 1
       elseif c == quote then
         quote = nil
+        out[#out + 1] = c
       end
     elseif c == '"' or c == "'" then
       quote = c
+      out[#out + 1] = c
     else
       local comment = c == "-" and line:sub(i + 1, i + 1) == "-"
       local open = line:match("^%[(=*)%[", comment and i + 2 or i)
       if open then
+        if not comment then
+          out[#out + 1] = '""'
+        end
         local close = "]" .. open .. "]"
         local _, e = line:find(close, (comment and i + 2 or i) + #open + 2, true)
         if not e then
-          return delta, close
+          return table.concat(out), close
         end
         i = e
       elseif comment then
         break
-      elseif c == "{" then
-        delta = delta + 1
-      elseif c == "}" then
-        delta = delta - 1
+      else
+        out[#out + 1] = c
       end
     end
     i = i + 1
   end
-  return delta, nil
+  return table.concat(out), nil
+end
+
+---@internal
+---Net change of table-constructor depth over a line of code: `{` minus `}`.
+---@param code string  see `code_of`
+---@return integer
+local function brace_delta(code)
+  local _, opened = code:gsub("{", "")
+  local _, closed = code:gsub("}", "")
+  return opened - closed
 end
 
 ---@internal
@@ -290,11 +303,12 @@ function M.analyze(threshold, custom_aliases, bl, lines)
     return false
   end
 
-  for _, line in ipairs(lines) do
+  for _, raw in ipairs(lines) do
+    -- Everything below reads the code only, never comments or string contents.
+    local line
+    line, long_close = code_of(raw, long_close)
     local kind, is_loop = classify_line(line)
-    local delta
-    delta, long_close = brace_delta(line, long_close)
-    local braces_after = math.max(0, braces + delta)
+    local braces_after = math.max(0, braces + brace_delta(line))
 
     local scanning_in_loop = (kind == "single" and is_loop) or in_loop()
 
