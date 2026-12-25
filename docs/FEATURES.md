@@ -8,9 +8,9 @@ count, and it writes the alias for you.
 | Area | Does |
 | --- | --- |
 | **Chain analysis** | Counts repeated dotted chains — `vim.api`, `table.insert`, and the rest — and suggests an alias declaration for the ones over the threshold |
-| **Four languages** | Lua through a regex or a Tree-sitter backend, plus separate backends for JS/TS and Python |
+| **Three languages** | Lua through a regex or a Tree-sitter backend, plus separate backends for JS/TS and Python |
 | **Scopes** | The current buffer by default, or `line`, `cfile`, `path` (this file's directory) or `cwd` (the whole tree). A wider scope surfaces chains that repeat across a project even when no single file crosses the threshold |
-| **The float** | An interactive window: accept, skip, or look at the occurrences, without leaving it |
+| **The float** | An interactive window: accept, copy or ignore a suggestion |
 | **Replace mode** | With `-r`, accepting a suggestion rewrites every occurrence in the current buffer as well as inserting the declaration (Lua and Python suggestions; JS/TS and perf only insert) |
 | **The perf analyzer** | A different check entirely — four benchmarked Lua anti-patterns rather than chain repetition. See [below](#perf-analyzer-analyzer--perf) |
 

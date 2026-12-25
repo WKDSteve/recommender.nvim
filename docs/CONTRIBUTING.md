@@ -29,8 +29,8 @@ does not exist without it. Nothing else is required.
   without a measurement does not go in. The aliasing suggestions are a
   readability feature and the documentation says so.
 - **An analyzer counts; the float decides.** An analyzer returns findings as
-  data — chain, count, positions — and never touches a buffer or opens a
-  window. That separation is what lets the same four backends feed one float
+  data — chain, count, alias line — and never writes to a buffer or opens a
+  window. That separation is what lets the five backends feed one float
   and one replace path.
 - **Nothing blocks.** A `cwd` or `path` scan is asynchronous and cancellable,
   with progress through `lib.nvim.progress`. A synchronous walk over a project
@@ -56,7 +56,8 @@ does not exist without it. Nothing else is required.
 | `lua/recommender/float/` | The suggestion window: rendering, its keys, and accepting a suggestion |
 | `lua/recommender/bindings/` | The `:Recommender` command and the default keymaps |
 | `lua/recommender/config/` | Defaults and validation |
-| `lua/recommender/util/` | The lib.nvim delegates, the file walk, and the shared helpers |
+| `lua/recommender/util/` | The lib.nvim delegates |
+| `lua/recommender/project.lua` | The file walk of the `cwd`/`path` scopes |
 | `lua/recommender/health.lua` | `:checkhealth recommender` |
 | `doc/`, `docs/` | The vimdoc, and everything the README links to |
 | `TESTS/` | The spec suite |
@@ -74,8 +75,8 @@ layout.
 3. If it needs a parser or any other heavy dependency, require it inside the
    call, not at module load — `treesitter.lua` is the model, and the reason the
    other four never pay for a parser they do not use.
-4. Register it so the analyzer name completes with `<Tab>` from the registry
-   rather than from a second list.
+4. Add its name to `ANALYZER_NAMES` (and `COMPLETION_DESC`) in
+   `lua/recommender/bindings/usrcmds.lua`, so it is accepted and completes.
 5. Report its availability in `lua/recommender/health.lua`.
 6. Add a spec under `TESTS/` against a fixture, asserting on the findings.
 7. Document it in [`FEATURES.md`](FEATURES.md), [`commands.md`](commands.md)

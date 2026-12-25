@@ -47,7 +47,7 @@ statusline variant and it appears when there is something to show.
   `threshold`, `custom_aliases` and `blacklist`.
 - The configured analyzer cannot be resolved.
 
-All four render `""`. A badge with nothing to act on is clutter, and from a
+All of these render `""`. A badge with nothing to act on is clutter, and from a
 statusline's point of view "nothing to suggest" and "could not ask" look
 the same.
 

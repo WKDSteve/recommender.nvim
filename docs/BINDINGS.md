@@ -104,8 +104,11 @@ every keymap above works identically either way. These keys are not part of
 
 ## Autocommands
 
-No plugin-level autocommands — `lua/recommender/bindings/autocmds.lua`
-exists only for structural symmetry with usrcmds/keymaps.
+`setup()` registers no autocommands — `lua/recommender/bindings/autocmds.lua`
+exists only for structural symmetry with usrcmds/keymaps. The
+[statusline component](statusline.md), once used, registers one
+`BufDelete`/`BufWipeout` autocommand (group `recommender_statusline`) that
+forgets the count of a closed buffer.
 
 Replace mode (`-r`/`--replace`) registers a **temporary, one-shot** `WinClosed`
 autocmd per invocation (`lua/recommender/float/autocmds.lua`) to detect
