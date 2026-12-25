@@ -110,8 +110,13 @@ exists only for structural symmetry with usrcmds/keymaps. The
 `BufDelete`/`BufWipeout` autocommand (group `recommender_statusline`) that
 forgets the count of a closed buffer.
 
-Replace mode (`-r`/`--replace`) registers a **temporary, one-shot** `WinClosed`
-autocmd per invocation (`lua/recommender/float/autocmds.lua`) to detect
-when the `:Replace` prompt closes, so the alias can be inserted right after.
-It removes itself immediately after firing — see
-[`doc/recommender.txt`](../doc/recommender.txt) section 8.
+Replace mode (`-r`/`--replace`) registers **temporary** autocmds per invocation
+(group `RecommenderNvimReplaceInsert`, `lua/recommender/float/autocmds.lua`), so
+that the alias can be inserted once `:Replace` is over:
+
+- with a replacer.nvim that publishes it: `User ReplacerDone` (the name is
+  replacer's `DONE_EVENT`);
+- otherwise: `WinClosed` and `FileType` (the picker filetypes), which watch the
+  `:Replace` picker open and close.
+
+See [`doc/recommender.txt`](../doc/recommender.txt) section 8.
