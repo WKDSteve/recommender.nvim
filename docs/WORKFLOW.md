@@ -5,9 +5,9 @@ Every feature here is documented on its own elsewhere ([Commands](commands.md),
 shows the usual sequence of keys when the same call repeats in a buffer, and
 what is worth knowing before using them.
 
-## The default loop: `<leader>lr`, look, `A`
+## The default loop: `<leader>lra`, look, `A`
 
-Most sessions don't need a flag. `<leader>lr` (or `:Recommender` bare) opens
+Most sessions don't need a flag. `<leader>lra` (or `:Recommender` bare) opens
 the float against the current buffer with `analyzer = "regex"` and
 `threshold = 3` (or whatever `setup()` set). If the suggestions look right,
 `A` inserts every one of them at once rather than walking the list with
@@ -58,9 +58,9 @@ aliases into a file that may not even use most of those chains — check which
 buffer you're in before a cwd scan, not just which chains show up.
 
 If the scan is slow or the notification says the file cap was hit, that's
-`cwd_max_files` (default `500`) — either raise it in `setup()` or narrow
-`cwd_ignore` further so the scan skips more of the tree before hitting the
-cap.
+`cwd_max_files` (default `500`) — either raise it in `setup()` or add names to
+`cwd_ignore` (your list replaces the default one) so the scan skips more of
+the tree before hitting the cap.
 
 ## Combining `-r` with an alias you already half-typed
 
@@ -103,8 +103,8 @@ switching.
 ## Blacklist vs. per-buffer ignore — permanent vs. session
 
 Easy to reach for the wrong one: `Backspace` in the float only dismisses a
-suggestion for *that buffer's current session* — reopen the float later (or
-open a different buffer) and it comes back. `blacklist` in `setup()` is
+suggestion for *that buffer, for the rest of the session* — reopening the float
+there keeps it hidden until `U`; other buffers still show it. `blacklist` in `setup()` is
 permanent and prefix-matched — `"vim.fn"` there means `vim.fn`, `vim.fn.expand`,
 `vim.fn.system`, all of it, forever, in every buffer. Use `Backspace` for
 "not right now, this buffer", and the blacklist for "never suggest this

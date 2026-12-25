@@ -20,6 +20,7 @@ CONTENTS                                        *recommender-contents*
      5.7 cwd_max_files ......... |recommender-config-cwd-max-files|
      5.8 float_layout .......... |recommender-config-float-layout|
      5.9 progress_style ........ |recommender-config-progress-style|
+     5.10 float_keymaps ........ |recommender-config-float-keymaps|
   6. Command ................... |:Recommender|
   7. Float keymaps ............. |recommender-float-keymaps|
   8. Replace mode .............. |recommender-replace-mode|
@@ -103,18 +104,20 @@ Call `setup()` once: >
 
 Calling it again does not re-register either of those (an explicit repeat
 call is reported as such rather than silently doing nothing), but it does
-re-merge `opts` into the active config, which takes effect immediately —
-every subsequent `:Recommender` invocation reads analyzer/threshold/
-blacklist/float_keymaps/etc. fresh from the same config table. Only the
-global keymaps' actual key bindings stay as first configured.
+merge `opts` over the defaults again (options of an earlier call are not
+kept), which takes effect immediately — every subsequent `:Recommender`
+invocation reads analyzer/threshold/blacklist/float_keymaps/etc. fresh from
+the same config table. Only the global keymaps' actual key bindings stay as
+first configured.
 
 ==============================================================================
 5. CONFIGURATION                                  *recommender-config*
 
 All keys are optional. Unset keys use the defaults shown below.
 
-An unknown key or an invalid `analyzer`/`progress_style`/`float_layout`
-value is dropped before the merge rather than silently kept: `setup()`
+An unknown key or an invalid `analyzer`/`progress_style`/`float_layout`/
+`threshold`/`cwd_max_files`/`blacklist`/`custom_aliases`/`cwd_ignore` value
+is dropped before the merge rather than silently kept: `setup()`
 still succeeds, the default is used for whatever was rejected, and
 `:checkhealth recommender` (see |recommender-health|) reports exactly what
 was dropped and why (with a "did you mean" hint for a near-miss key name).
@@ -131,7 +134,7 @@ Controls which backend scans the buffer.
                   false positives inside strings or comments.
 
   `"treesitter"`  Uses the Lua Tree-sitter grammar. More precise — only
-                  actual field expressions and call expressions are counted.
+                  actual dotted names in the syntax tree are counted.
                   Requires `:TSInstall lua`.
 
   `"javascript"`  Regex-based, for JS/TS dotted chains (`$` is treated as a
@@ -156,7 +159,8 @@ You can override the analyzer per invocation: `:Recommender treesitter`,
 <
 A chain must appear at least this many times to appear as a suggestion.
 Lower values produce more suggestions; higher values reduce noise in large
-files. Override per invocation: `:Recommender regex 5`
+files. Override per invocation: `:Recommender regex 5`, `-t 5` or
+`--threshold=5`.
 
 ------------------------------------------------------------------------------
 5.3 custom_aliases                     *recommender-config-aliases*
@@ -176,13 +180,10 @@ auto-generated name (last segment of the chain). When that name would stand for
 two different chains (`vim.api` and `foo.api`), the derived one takes the whole
 chain instead (`foo_api`), so no declaration shadows another.
 
-The built-in default map covers common Neovim and stdlib chains. Pass your
-own table to extend or override it: >
+The built-in default map covers common Neovim and stdlib chains. Your table
+is merged over it, so list only what you add or change: >
 
-  custom_aliases = vim.tbl_extend("force",
-    require("recommender.custom_aliases"),
-    { ["my.custom.chain"] = "mcc" }
-  )
+  custom_aliases = { ["my.custom.chain"] = "mcc" }
 <
 ------------------------------------------------------------------------------
 5.4 blacklist                          *recommender-config-blacklist*
@@ -222,8 +223,16 @@ If which-key (https://github.com/folke/which-key.nvim) is installed, the
 `<leader>lr` prefix is automatically labeled as a group — no extra config
 needed.
 
-Set `keymaps = false` to skip all of these and define your own. Full
-cheatsheet: doc/BINDINGS.md (repo root: |recommender-architecture|).
+A count before a mapping sets the threshold (`5<leader>lrr`).
+
+Set `keymaps = false` to skip all of these and define your own, or give a
+table to change single ones (`false` drops one). The names are `run`,
+`replace`, `regex`, `treesitter`, `javascript`, `python`, `high_threshold`
+and `cwd`: >
+
+  keymaps = { regex = "<leader>zr", python = false }
+<
+Full cheatsheet: docs/BINDINGS.md.
 
 ------------------------------------------------------------------------------
 5.6 cwd_ignore                       *recommender-config-cwd-ignore*
@@ -235,8 +244,8 @@ cheatsheet: doc/BINDINGS.md (repo root: |recommender-architecture|).
 <
 Directory names skipped, at any depth, by a `cwd`/`path` scope scan (see
 |recommender-scopes|). Matching is an exact path-segment name comparison,
-not a pattern — extend the list to skip additional vendor/build directories
-specific to your projects.
+not a pattern. Directories whose name starts with a dot are always skipped.
+Your list replaces the default one, so repeat the names you want to keep.
 
 ------------------------------------------------------------------------------
 5.7 cwd_max_files                 *recommender-config-cwd-max-files*
@@ -265,8 +274,7 @@ Controls how suggestions are rendered in the float window (see
                   → chain.name (N)  local alias = chain.name
 
 Every float keymap (navigation, insert, yank, ignore, …) works identically
-in both layouts — `float/keymaps.lua` reads `rendering.stride` (3 for
-detailed, 1 for compact) instead of a hardcoded line count.
+in both layouts.
 
 ------------------------------------------------------------------------------
 5.9 progress_style                *recommender-config-progress-style*
@@ -295,6 +303,20 @@ without an indicator — see |recommender-health|). Cancelling (via the
 abandons it — see `bindings/usrcmds.lua`'s module-level scan generation
 counter (|recommender-architecture|).
 
+------------------------------------------------------------------------------
+5.10 float_keymaps               *recommender-config-float-keymaps*
+>
+  float_keymaps = true
+<
+The extra keys inside the float (see |recommender-float-keymaps|). `false`
+drops them; a table changes single ones (`false` drops one). The names are
+`yank` (`y`), `insert_all` (`A`), `ignore` (`<BS>`), `unignore` (`U`) and
+`help` (`?`): >
+
+  float_keymaps = { yank = "Y", help = false }
+<
+Navigation, `<CR>` and `q`/`<Esc>` are not affected.
+
 ==============================================================================
 6. COMMAND                                                    *:Recommender*
 
@@ -312,6 +334,8 @@ counter (|recommender-architecture|).
       `-c` / `--cwd`        Backward-compatible alias for `{scope}` = `cwd`
                             (see |recommender-scopes|); an explicit `{scope}`
                             positional always wins over this flag.
+      `-t N` / `--threshold=N`
+                            Set the threshold; wins over a bare number.
 
     {analyzer}
       `regex`               Use the Lua regex backend.
@@ -351,7 +375,7 @@ counter (|recommender-architecture|).
 <
   Tab-completion is available for `regex`, `treesitter`, `javascript`,
   `python`, `perf`, `buffer`, `path`, `cwd`, `cfile`, `line`, `-r`,
-  `--replace`, `-c`, `--cwd`.
+  `--replace`, `-c`, `--cwd`, `-t`, `--threshold`.
 
   Built via `lib.nvim.bindings.usercmd.composer`: a single flat `path = {}` root
   route (this grammar has no subcommand word) declares `-r`/`--replace` and
@@ -382,8 +406,8 @@ All keymaps are buffer-local to the float window.
   ?            Display keymap reference via vim.notify
 
 The "source buffer" is the buffer that was active when `:Recommender` was
-called. Insertion puts the alias on a new line at the current cursor position
-in the most recently used normal window.
+called. Insertion puts the alias on a new line above the cursor line of the
+window `:Recommender` was called from (or another window showing that buffer).
 
 These keymaps behave identically regardless of `config.float_layout` (see
 |recommender-config-float-layout|) — the rendered lines differ, but
@@ -406,6 +430,9 @@ Enabled with `-r` or `--replace`. When `Enter` is pressed in the float:
    by replace-and-reopen, or the apply-all confirmation, is waited for.
    Cancelled: nothing is inserted. No recognised picker within 5 seconds and
    no change: a warning says the alias was not inserted.
+   With a replacer.nvim that publishes `User ReplacerDone`, that event is used
+   instead of the window detection, and the alias goes in when the run reports
+   `applied`.
 4. After the replace, the `local alias = chain` declaration is inserted as its
    own line above the line the cursor was on before `:Replace` ran -- or above
    the first line `:Replace` changed, when that one comes earlier -- so it
@@ -423,8 +450,8 @@ analyzer (an advisory comment) only ever insert the suggestion, with or
 without `-r`. `regex`, `treesitter` (`local x = chain`) and `python`
 (`x = chain`) are replaced.
 
-The detection mechanism is event-driven — no polling, no timers, no race
-conditions. The autocmd is removed immediately after firing.
+The detection is event-driven (no polling; the only timer is the 5 second
+warning above). The autocmds are removed once it is decided.
 
 ==============================================================================
 9. SCOPES                                              *recommender-scopes*
@@ -443,7 +470,7 @@ alias is written.
 rooted at the **current buffer's own directory** instead — matching the
 active analyzer's extensions:
 
-  `regex` / `treesitter`   `*.lua`
+  `regex` / `perf`         `*.lua`
   `javascript`             `*.js`, `*.jsx`, `*.ts`, `*.tsx`
   `python`                 `*.py`
 
@@ -457,7 +484,8 @@ current buffer to have a file path (errors on an unnamed buffer).
 explicit `{scope}` positional always wins over it.
 
 Directories are skipped by exact name match via `config.cwd_ignore` (see
-|recommender-config-cwd-ignore|), and the scan is capped at
+|recommender-config-cwd-ignore|), dot directories always, and the scan is
+capped at
 `config.cwd_max_files` (see |recommender-config-cwd-max-files|) files —
 a warning names the config key to raise if the cap is hit. Both the
 directory walk and the file reads are asynchronous — the editor never
@@ -510,9 +538,9 @@ literals or comments.
 ------------------------------------------------------------------------------
 treesitter                             *recommender-analyzer-treesitter*
 
-Uses `vim.treesitter.query.parse` to find `field_expression` and
-`call_expression` nodes in the Lua grammar. Counts only syntactically valid
-chains. Ignores string contents and comments automatically. Requires the Lua
+Uses `vim.treesitter.query.parse` to find `dot_index_expression` nodes in the
+Lua grammar. Counts only syntactically valid chains, every occurrence.
+Ignores string contents and comments automatically. Requires the Lua
 parser (`TSInstall lua`).
 
 If the Lua parser is missing (or the buffer otherwise cannot be parsed),
@@ -520,9 +548,9 @@ If the Lua parser is missing (or the buffer otherwise cannot be parsed),
 "No suggestions" — the two are different causes and are not shown the same
 way. Run `:checkhealth recommender` to check parser availability.
 
-Treesitter also applies a "common prefix" heuristic: if multiple chains share
-a common prefix of depth >= 2 (e.g., `vim.api.nvim_buf_*` chains all share
-`vim.api`), the alias targets the prefix rather than the full chain.
+Treesitter also applies a "common prefix" heuristic: if all suggested chains
+share a common prefix of depth >= 2 (e.g., `vim.api.nvim_buf_*` chains all
+share `vim.api`), the alias targets the prefix rather than the full chain.
 
 ------------------------------------------------------------------------------
 javascript                             *recommender-analyzer-javascript*
@@ -584,7 +612,7 @@ instance regardless of count.
 ==============================================================================
 11. LUA API                                        *recommender-api*
 
-After `setup()`, only one public function is exposed:
+The public functions are `setup()` and the statusline component:
 
                                               *recommender.setup()*
 `require("recommender").setup([opts])`
@@ -594,9 +622,16 @@ After `setup()`, only one public function is exposed:
   re-merged into the active config every time and takes effect right away
   (see |recommender-setup|).
 
+                                        *recommender.statusline.status()*
+`require("recommender.statusline").status([buf])`
+
+  A string naming how many suggestions are open for the buffer, or `""`.
+  `lualine_component` is the same under another name, and `invalidate(buf)`
+  forces a recount (`0` is the current buffer). See docs/statusline.md.
+
 Internal modules can be imported directly if needed: >
 
-  local rendering = require("recommender.rendering")
+  local rendering = require("recommender.float.rendering")
   rendering.close()   -- programmatically close the float
 
   local bl = require("recommender.blacklist")
@@ -612,7 +647,8 @@ Internal modules can be imported directly if needed: >
   :checkhealth recommender
 <
 Reports Neovim version, lib.nvim.bindings.usercmd.composer availability (required —
-see |recommender-requirements|), Tree-sitter Lua parser availability,
+see |recommender-requirements|), `ui.kit` availability (required),
+Tree-sitter Lua parser availability,
 javascript/python/perf analyzer availability, the active `cwd_ignore`/
 `cwd_max_files` settings shared by the `cwd`/`path` scopes, the active
 `float_layout`, whether `setup()` has actually run (`:Recommender`
@@ -649,6 +685,8 @@ indicator does), whether global keymaps are enabled, and whether a
       rendering.lua          builds ui.kit.select items (layout: detailed/compact), opens the picker
       keymaps.lua            <CR>-insert handler + extra float keymaps (y/A/<BS>/U/?) on top of kit.select's nav/close
       autocmds.lua           one-shot WinClosed hook (replace-mode)
+    chain_analyzer.lua       counter shared by regex/javascript/python
+    statusline.lua           open-suggestion count for a statusline
     blacklist.lua            prefix matching + default list
     custom_aliases.lua       built-in chain → alias name map
     project.lua              file discovery for cwd/path/cfile scopes;

@@ -25,7 +25,7 @@ The command is a **toggle** — running it while the float is open closes it.
 
 Tab-completion is available for `regex`, `treesitter`, `javascript`,
 `python`, `perf`, `buffer`, `path`, `cwd`, `cfile`, `line`, `-r`, `--replace`,
-`-c`, `--cwd`.
+`-c`, `--cwd`, `-t`, `--threshold`.
 
 `perf` is a different kind of analyzer — it flags Lua performance
 anti-patterns with a measured benefit (not dotted-chain repetition). See
@@ -54,7 +54,7 @@ scope — scope only changes where chains are *counted*.
   `buffer` (default)  Analyzes only the current buffer's in-memory content.
 
   `cwd`               Scans every file under the working directory matching
-                       the active analyzer's extensions (`regex`/`treesitter`
+                       the active analyzer's extensions (`regex`/`perf`
                        → `*.lua`, `javascript` → `*.js`/`*.jsx`/`*.ts`/`*.tsx`,
                        `python` → `*.py`), reads them from disk, and
                        aggregates chain counts across **all** of them —
@@ -94,7 +94,8 @@ instead.
 
 `cwd` and `path` share two config keys that tune the scan (see
 [Configuration](configuration.md)): `cwd_ignore` (directory names skipped at
-any depth; defaults cover `.git`, `node_modules`, `.venv`, etc.) and
+any depth; defaults cover `.git`, `node_modules`, `.venv`, etc.; dot
+directories are always skipped) and
 `cwd_max_files` (safety cap, default `500`; `0` = unbounded). If the cap is
 hit, a warning names the config key to raise.
 
@@ -132,4 +133,5 @@ Enabled with the `-r` / `--replace` flag. When replace mode is active, pressing 
 
 Only suggestions whose declaration is an assignment (`local x = chain` from the `regex` and `treesitter` analyzers, `x = chain` from `python`) are replaced. The `javascript` analyzer (`const x = chain;`) and the `perf` analyzer (an advisory comment) get a plain insert of the suggestion, exactly as without `-r`; so does any analyzer when no `:Replace` command exists.
 
-The detection of "replace finished" is event-driven — a one-shot `WinClosed` autocmd watches for the picker window of replacer.nvim closing, with either backend (Telescope's `TelescopePrompt` or fzf-lua's `fzf` window), and decides a moment later whether the buffer changed; while the session goes on (a picker reopened by replace-and-reopen, or the apply-all confirmation) it keeps waiting. A cancelled `:Replace` inserts nothing; if no recognised picker opens within 5 seconds and nothing changed (no matches, or an unsupported picker), a warning says the alias was not inserted.
+With a replacer.nvim that publishes `User ReplacerDone`, that event is used.
+Otherwise the detection of "replace finished" is event-driven — a one-shot `WinClosed` autocmd watches for the picker window of replacer.nvim closing, with either backend (Telescope's `TelescopePrompt` or fzf-lua's `fzf` window), and decides a moment later whether the buffer changed; while the session goes on (a picker reopened by replace-and-reopen, or the apply-all confirmation) it keeps waiting. A cancelled `:Replace` inserts nothing; if no recognised picker opens within 5 seconds and nothing changed (no matches, or an unsupported picker), a warning says the alias was not inserted.

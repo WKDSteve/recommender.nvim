@@ -21,6 +21,8 @@ lua/recommender/
     rendering.lua           builds ui.kit.select rich items (layout: detailed/compact) + opens the picker
     keymaps.lua             <CR>-insert handler + extra buffer-local keymaps (y/A/<BS>/U/?) on top of kit.select's own nav/close
     autocmds.lua            one-shot WinClosed hook for replace-mode finish detection
+  chain_analyzer.lua        shared counter of the regex/javascript/python analyzers
+  statusline.lua            open-suggestion count for a statusline
   blacklist.lua             prefix matching + default blacklist
   custom_aliases.lua        built-in alias map
   project.lua               file discovery for cwd/path/cfile scopes (async for cwd/path, see below)

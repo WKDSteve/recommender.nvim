@@ -8,7 +8,8 @@ require("recommender").setup({
   -- Minimum occurrences before a chain is suggested
   threshold = 3,
 
-  -- Chain → preferred alias name (built-in defaults shown; extend or override)
+  -- Chain → preferred alias name (built-in defaults shown; your entries are
+  -- merged over them)
   custom_aliases = {
     ["vim.api"]        = "api",
     ["vim.fn"]         = "fn",
@@ -41,7 +42,8 @@ require("recommender").setup({
     -- "table.insert",
   },
 
-  -- Install default global keymaps (set false to manage keymaps yourself)
+  -- Install default global keymaps (set false to manage keymaps yourself, or a
+  -- table to change single ones, see BINDINGS.md)
   keymaps = true,
 
   -- Extra keymaps inside the suggestion float (yank/apply/backspace/undo/help
@@ -50,7 +52,8 @@ require("recommender").setup({
   -- drops individual ones, e.g. { yank = "Y" }. See BINDINGS.md.
   float_keymaps = true,
 
-  -- Directory names skipped (any depth) by `cwd`/`path` scope scans
+  -- Directory names skipped (any depth) by `cwd`/`path` scope scans; your list
+  -- replaces this one. Dot directories are always skipped.
   cwd_ignore = { ".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "build", ".next", "target", ".tox" },
 
   -- Safety cap on files read by a `cwd`/`path` scope scan (0 = unbounded)
@@ -68,14 +71,16 @@ require("recommender").setup({
 ```
 
 An unknown key (a typo like `threshhold`) or an invalid `analyzer`/
-`progress_style`/`float_layout` value is dropped before the merge rather
+`progress_style`/`float_layout`/`threshold`/`cwd_max_files`/`blacklist`/
+`custom_aliases`/`cwd_ignore` value is dropped before the merge rather
 than silently kept — the rest of `setup()` still succeeds, using the
 default for whatever was rejected, and `:checkhealth recommender` reports
 exactly what was dropped and why (with a "did you mean" hint for a
 near-miss key name).
 
-Calling `setup()` again re-merges `opts` into the active config and takes
-effect immediately for every subsequent `:Recommender` invocation — it does
+Calling `setup()` again merges `opts` over the defaults (options of an earlier
+call are not kept) and takes effect immediately for every subsequent
+`:Recommender` invocation — it does
 not re-register the command or the global keymaps, which stay bound as
 first configured.
 
