@@ -383,11 +383,10 @@ Navigation, `<CR>` and `q`/`<Esc>` are not affected.
   Each positional token is classified by content (a scope name, then an
   analyzer name, then a number) rather than by which slot it landed in, so
   `:Recommender cwd javascript 5` and `:Recommender 5 javascript cwd`
-  dispatch identically. An undeclared `--flag` (unlike an undeclared `-x`,
-  which stays a lenient positional) is a hard error instead of being
-  silently treated as a no-op positional value -- and so is a positional
-  token matching none of the three (not a known analyzer/scope name, not a
-  number): it is named in an error rather than silently dropped.
+  dispatch identically. An undeclared `--flag` is a hard error. An
+  undeclared `-x` is passed on as a positional, and a positional token
+  matching none of the three (not a known analyzer/scope name, not a
+  number) is named in an error rather than silently dropped.
 
 ==============================================================================
 7. FLOAT KEYMAPS                               *recommender-float-keymaps*
@@ -425,9 +424,10 @@ Enabled with `-r` or `--replace`. When `Enter` is pressed in the float:
    in the other files a `path` or `cwd` scope scanned).
    When the declaration names a shared prefix (`local api = vim.api` for
    `vim.api.nvim_x`, treesitter analyzer), the members stay: `api.nvim_x`.
-3. A one-shot `WinClosed` autocmd detects when the replace picker closes
-   (a TelescopePrompt window, or fzf-lua's `fzf` window). A picker reopened
-   by replace-and-reopen, or the apply-all confirmation, is waited for.
+3. Temporary autocmds (`WinClosed` and `FileType`) detect when the replace
+   picker closes (a TelescopePrompt window, or fzf-lua's `fzf` window). A
+   picker reopened by replace-and-reopen, or the apply-all confirmation, is
+   waited for.
    Cancelled: nothing is inserted. No recognised picker within 5 seconds and
    no change: a warning says the alias was not inserted.
    With a replacer.nvim that publishes `User ReplacerDone`, that event is used
@@ -684,7 +684,7 @@ indicator does), whether global keymaps are enabled, and whether a
     float/
       rendering.lua          builds ui.kit.select items (layout: detailed/compact), opens the picker
       keymaps.lua            <CR>-insert handler + extra float keymaps (y/A/<BS>/U/?) on top of kit.select's nav/close
-      autocmds.lua           one-shot WinClosed hook (replace-mode)
+      autocmds.lua           temporary replace-mode hooks
     chain_analyzer.lua       counter shared by regex/javascript/python
     statusline.lua           open-suggestion count for a statusline
     blacklist.lua            prefix matching + default list
