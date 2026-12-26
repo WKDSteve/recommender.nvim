@@ -42,7 +42,8 @@ statusline variant and it appears when there is something to show.
 
 ## When it is empty
 
-- recommender.nvim is not loaded yet.
+- recommender.nvim is not loaded yet (the ui.nvim badge waits for that; calling
+  `status()` yourself loads the module under a lazy manager).
 - The buffer has zero suggestions at your configured `analyzer`,
   `threshold`, `custom_aliases` and `blacklist`.
 - The configured analyzer cannot be resolved.

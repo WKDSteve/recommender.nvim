@@ -47,10 +47,9 @@ Pure Neovim, no external tools.
 > `ui.kit` module renders the suggestion float itself, and also shows how
 > many suggestions are open for the current buffer as a statusline badge.
 >
-> Of the above, only replacer.nvim is soft — without it a suggestion still
-> inserts its declaration, it just doesn't rewrite the occurrences.
-> [lib.nvim](https://github.com/WKDSteve/lib.nvim) and ui.nvim are both
-> required — see [Requirements](docs/installation.md#requirements).
+> Of the above, only ui.nvim is required; the others are optional.
+> [lib.nvim](https://github.com/WKDSteve/lib.nvim) is required too — see
+> [Requirements](docs/installation.md#requirements).
 
 ---
 

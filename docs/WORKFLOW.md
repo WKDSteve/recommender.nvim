@@ -77,19 +77,20 @@ in practice:
 That runs `:Replace vim.api.nvim_buf_set_lines api.nvim_buf_set_lines %`
 (via whatever plugin provides `:Replace` — [replacer.nvim](https://github.com/WKDSteve/replacer.nvim)
 is the one this plugin is built to pair with) and only *after* that
-replace's prompt window closes does it insert the `local api = vim.api`
+replace is over does it insert the `local api = vim.api`
 declaration. **This means `-r` adds nothing without a `:Replace` command
 registered** — if none exists, `Enter` in replace mode falls back to a plain
 insert of the declaration, as without `-r`. The same plain insert happens for
 the `javascript` and `perf` analyzers, whose suggestions are not a
 `local x = chain` / `x = chain` assignment `:Replace` could be driven with.
 
-Note the detection mechanism is a `WinClosed` autocmd watching for the
-picker window of replacer.nvim (Telescope's `TelescopePrompt` or fzf-lua's
-`fzf` window) — a `:Replace` implementation with another picker won't
-trigger the follow-up insert; after 5 seconds a warning says so.
-Worth confirming once with whatever `:Replace` provider you actually use,
-rather than assuming any drop-in works.
+How "over" is detected depends on the provider. A replacer.nvim that publishes
+`User ReplacerDone` reports it itself, whatever picker it used. Otherwise a
+`WinClosed` autocmd watches for the picker window (Telescope's
+`TelescopePrompt` or fzf-lua's `fzf` window) — a `:Replace` implementation with
+another picker won't trigger the follow-up insert; after 5 seconds a warning
+says so. Worth confirming once with whatever `:Replace` provider you actually
+use, rather than assuming any drop-in works.
 
 ## Compact layout earns its keep at low thresholds
 
