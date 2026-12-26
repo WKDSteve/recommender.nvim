@@ -165,8 +165,8 @@ count are each highlighted distinctly in the float.
 
 ## Replace mode
 
-After inserting an alias, automatically replaces every occurrence of the
-original chain in the current buffer via a `:Replace` call, then inserts the
+Accepting a suggestion replaces every occurrence of the original chain in the
+current buffer via a `:Replace` call, then inserts the
 `local alias = chain` declaration. Only for suggestions that are an
 assignment (the `regex`, `treesitter` and `python` analyzers); the
 `javascript` and `perf` analyzers just insert their suggestion. A declaration
