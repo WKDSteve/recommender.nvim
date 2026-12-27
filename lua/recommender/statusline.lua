@@ -125,7 +125,11 @@ end
 ---@param buf integer|nil # defaults to the current buffer
 ---@return string
 function M.status(buf)
-  local count = suggestion_count(buf or vim.api.nvim_get_current_buf())
+  -- 0 is resolved here: cached under 0, one buffer's count would answer for another at the same tick.
+  if not buf or buf == 0 then
+    buf = vim.api.nvim_get_current_buf()
+  end
+  local count = suggestion_count(buf)
   if not count or count == 0 then
     return ""
   end
