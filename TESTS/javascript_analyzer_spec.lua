@@ -38,6 +38,11 @@ return function(H)
   local once = analyze({ "window.location.href = window.location.pathname", "window.location.reload()" })
   H.eq(H.find(once, "window.location").count, 2, "a chain twice on one line still counts once for it")
 
+  -- A property may be a reserved word, a variable may not ----------------------
+  local reserved = analyze({ "axios.delete(u)", "axios.delete(v)", "exports.default(x)", "exports.default(y)" })
+  H.eq(H.find(reserved, "axios.delete").alias, "const axios_delete = axios.delete;", "no `const delete`")
+  H.eq(H.find(reserved, "exports.default").alias, "const exports_default = exports.default;", "no `const default`")
+
   -- Blacklist ----------------------------------------------------------------
   local blocked = analyze({ "console.log.bind(console)", "console.log.bind(console)" }, 2, {}, { "console.log" })
   H.eq(#blocked, 0, "a blacklisted prefix removes the chain entirely")

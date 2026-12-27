@@ -11,6 +11,7 @@ local M = {}
 ---@class recommender.ChainSpec
 ---@field ident string  Lua pattern character class body for one identifier char, e.g. `%w_`
 ---@field fmt string    `string.format` template taking the alias name then the chain, e.g. `local %s = %s`
+---@field reserved table<string, true>|nil  words a chain may end in that no variable can be named
 
 ---@param ident string
 ---@return fun(line: string): string[]
@@ -125,6 +126,10 @@ function M.make(spec)
       if count >= threshold then
         local custom = custom_aliases and custom_aliases[chain]
         local name = custom or chain:match(last_pat) or chain:gsub("%.", "_")
+        -- `axios.delete` is a fine property, `const delete` a syntax error.
+        if not custom and spec.reserved and spec.reserved[name] then
+          name = chain:gsub("%.", "_")
+        end
         res[#res + 1] = { chain = chain, count = count, name = name, target = chain, fixed = custom ~= nil }
       end
     end
