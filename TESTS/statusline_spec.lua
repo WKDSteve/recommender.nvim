@@ -96,6 +96,18 @@ return function(H)
   end
   vim.api.nvim_buf_delete(retuned, { force = true })
 
+  -- status(0) caches per buffer, not under the handle 0 ------------------------
+  do
+    local busy = buffer({ "local a = once.only(1)", "local b = once.only(2)" })
+    local quiet = buffer({ "local a = 1", "local b = 2" })
+    H.eq(vim.api.nvim_buf_get_changedtick(busy), vim.api.nvim_buf_get_changedtick(quiet), "both buffers are at the same tick")
+    vim.api.nvim_set_current_buf(busy)
+    H.ok(statusline.status(0):find("1 alias suggestion ", 1, true), "status(0): the current buffer's count")
+    vim.api.nvim_set_current_buf(quiet)
+    H.eq(statusline.status(0), "", "status(0): another current buffer does not get that count")
+    H.wipe(busy, quiet)
+  end
+
   local gone = vim.api.nvim_create_buf(false, true)
   vim.api.nvim_buf_delete(gone, { force = true })
   H.eq(statusline.status(gone), "", "an invalid buffer renders empty rather than erroring")
