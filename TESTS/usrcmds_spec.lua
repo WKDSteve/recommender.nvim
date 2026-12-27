@@ -234,6 +234,37 @@ return function(H)
     req = resolve_request({}, false, {}, false, nil)
     H.eq(req.analyzer_name, "regex", "a partial setup falls back to the regex analyzer")
 
+    -- A threshold setup() would refuse is named and ignored: the default stays.
+    do
+      local saved_notify, warned = vim.notify, {}
+      vim.notify = function(msg)
+        warned[#warned + 1] = msg
+      end
+      local nan = tonumber("nan")
+      local cases = {
+        { {}, 0, 3, "--threshold=0" },
+        { {}, -2, 3, "--threshold=-2" },
+        { {}, nan, 3, "--threshold=nan" },
+        { { "0" }, nil, 3, "positional 0" },
+        { { "-4" }, nil, 3, "positional -4" },
+        { { "nan" }, nil, 3, "positional nan" },
+        { { "2.5" }, nil, 3, "positional 2.5" },
+        { { "line" }, 0, 1, "line scope keeps its own default" },
+        { { "7" }, 0, 7, "a refused flag leaves a good positional number" },
+      }
+      local ok, err = pcall(function()
+        for _, case in ipairs(cases) do
+          local pos, flag, want, label = case[1], case[2], case[3], case[4]
+          warned = {}
+          local got = resolve_request(cfg, false, pos, false, flag)
+          H.eq(got.threshold, want, label)
+          H.ok(#warned == 1 and warned[1]:find("is not an integer >= 1", 1, true), label .. ": one message")
+        end
+      end)
+      vim.notify = saved_notify
+      H.ok(ok, err)
+    end
+
     local saved = vim.notify
     local seen = {}
     vim.notify = function(msg)

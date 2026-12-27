@@ -346,7 +346,9 @@ Navigation, `<CR>` and `q`/`<Esc>` are not affected.
                             (see |recommender-analyzer-perf|).
 
     {threshold}
-      Any positive integer. Overrides the configured threshold.
+      Any positive integer. Overrides the configured threshold. Anything
+      else (0, a negative number, a fraction, NaN) is refused with a warning
+      and the default applies, as in |recommender-config-threshold|.
 
     {scope}
       `buffer`              (default) Analyze only the current buffer.
