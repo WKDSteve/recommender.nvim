@@ -168,6 +168,45 @@ return function(H)
     H.eq(table.concat(asked, "|"), "/|C:/|C:/|" .. root, "the directory each walk starts in")
   end
 
+  -- A directory that cannot be listed is handed to on_done with its path, and
+  -- the rest of the tree is still walked. The listing is stubbed for one
+  -- directory and for a whole root.
+  do
+    local uv = vim.uv or vim.loop
+    local real_scandir = uv.fs_scandir
+    uv.fs_scandir = function(dir, callback)
+      if dir == root .. "/src" or dir == root .. "/gone" then
+        callback("EACCES: permission denied: " .. dir, nil)
+        return
+      end
+      return real_scandir(dir, callback)
+    end
+    local results = {}
+    local ok, err = pcall(function()
+      for _, given in ipairs({ root, root .. "/gone" }) do
+        local result = nil
+        project.find_files_async("regex", given, { "node_modules" }, 0, {
+          on_done = function(found, _, errors)
+            result = { found = found, errors = errors }
+          end,
+        })
+        H.wait_until(function()
+          return result ~= nil
+        end, "the walk over " .. given .. " never finished")
+        results[#results + 1] = result
+      end
+    end)
+    uv.fs_scandir = real_scandir
+    H.ok(ok, err)
+
+    H.eq(#results[1].found, 1, "the readable directories are still collected")
+    H.eq(#(results[1].errors or {}), 1, "one failed listing, one entry")
+    H.eq(results[1].errors[1].path, root .. "/src", "...with its path")
+    H.ok(results[1].errors[1].err:find("EACCES", 1, true), "...and libuv's reason")
+    H.eq(#(results[2].errors or {}), 1, "a root that cannot be listed is named, too")
+    H.eq(results[2].errors[1].path, root .. "/gone", "...with its path")
+  end
+
   -- Reading -------------------------------------------------------------------
   local lines, skipped = project.read_lines({ root .. "/a.lua", root .. "/src/b.lua" })
   H.eq(#lines, 2, "one entry per line across all files")

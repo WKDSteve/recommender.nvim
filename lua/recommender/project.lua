@@ -153,6 +153,10 @@ end
 ---*new* directories once the cap is reached (already-in-flight ones still
 ---finish); `find_files` only caps the final list.
 ---
+---A directory that cannot be listed does not end the walk. Every such failure is
+---collected and handed to `on_done` (sorted by path), so the caller can name
+---them once instead of once per directory.
+---
 ---`opts.is_cancelled`, checked before a directory's results are processed and
 ---again before `on_done`, makes a superseded scan (see the module-level
 ---`_scan_generation` in `bindings/usrcmds.lua`) stop recursing and never call
@@ -166,7 +170,7 @@ end
 function M.find_files_async(analyzer_name, root, ignore, max_files, opts)
   local exts = EXTENSIONS[analyzer_name]
   if not exts then
-    opts.on_done({}, false)
+    opts.on_done({}, false, {})
     return
   end
 
@@ -195,6 +199,8 @@ function M.find_files_async(analyzer_name, root, ignore, max_files, opts)
   -- landing exactly *at* max_files with nothing left over to trim, which
   -- would otherwise (wrongly) look like a complete, untruncated scan.
   local hit_cap = false
+  ---@type Recommender.ScanError[]
+  local errors = {}
 
   local function maybe_finish()
     if finished or pending > 0 then
@@ -215,16 +221,22 @@ function M.find_files_async(analyzer_name, root, ignore, max_files, opts)
       end
       paths = capped
     end
-    opts.on_done(paths, truncated)
+    table.sort(errors, function(a, b)
+      return a.path < b.path
+    end)
+    opts.on_done(paths, truncated, errors)
   end
 
   local function scan_dir(dir)
     -- A filesystem root lost its slash below: "C:" would list the drive's
     -- current directory, "" nothing.
     local listed = (dir == "" or dir:match("^%a:$")) and dir .. "/" or dir
-    uv.fs_scandir(listed, function(_, handle)
+    uv.fs_scandir(listed, function(err, handle)
       vim.schedule(function()
         pending = pending - 1
+        if not handle then
+          errors[#errors + 1] = { path = listed, err = tostring(err or "unknown error") }
+        end
         if handle and not (opts.is_cancelled and opts.is_cancelled()) then
           dirs_scanned = dirs_scanned + 1
           local subdirs = {}

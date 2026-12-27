@@ -45,11 +45,16 @@
 ---@field count integer  Occurrence count in the scanned scope
 ---@field alias string   Rendered "local <name> = <chain>" declaration, or (for "perf") an advisory "-- perf: ..." comment
 
+--- A directory `find_files_async` could not list.
+---@class Recommender.ScanError
+---@field path string
+---@field err  string  libuv's message
+
 --- Options for `recommender.project.find_files_async`.
 ---@class Recommender.FindFilesAsyncOpts
 ---@field on_progress?  fun(dirs_scanned:integer, files_found:integer)
 ---@field is_cancelled? fun():boolean
----@field on_done       fun(paths:string[], truncated:boolean)
+---@field on_done       fun(paths:string[], truncated:boolean, errors:Recommender.ScanError[])
 
 --- Options for `recommender.project.read_lines_async`.
 ---@class Recommender.ReadLinesAsyncOpts
