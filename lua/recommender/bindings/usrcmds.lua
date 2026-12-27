@@ -28,6 +28,7 @@ local composer = require("lib.nvim.bindings.usercmd.composer")
 local rendering = require("recommender.float.rendering")
 local keymaps_m = require("recommender.float.keymaps")
 local project = require("recommender.project")
+local config = require("recommender.config")
 local progress = require("recommender.util.progress")
 local notify = require("recommender.util.notify").create("[recommender]")
 
@@ -253,12 +254,25 @@ local function resolve_request(cfg, replace_mode, pos_args, cwd_flag, flag_thres
   -- analyzer name, and `tonumber`s. That is fine when typing by hand and
   -- exactly wrong when generating the command (a keymap, another plugin),
   -- where the intent needs saying rather than inferring.
-  local explicit_threshold = flag_threshold or pos_threshold
+  -- A number `setup()` would refuse (0, negative, NaN, a fraction) is refused
+  -- here as well: it is named and then treated as not given.
+  local rejected = {}
+  local function accept(v)
+    if v == nil or config.is_min_integer(v, 1) then
+      return v
+    end
+    rejected[#rejected + 1] = tostring(v)
+    return nil
+  end
+  local explicit_threshold = accept(flag_threshold) or accept(pos_threshold)
   -- A single line dedups each chain to at most one hit (see analyzers'
   -- per-line dedup), so config.threshold (>1 in practice) would make "line"
   -- scope silently report "no suggestions" every time. Default to 1 unless
   -- the caller explicitly typed a threshold.
   local threshold = explicit_threshold or (scope == "line" and 1) or cfg.threshold
+  if #rejected > 0 then
+    notify.warn(("threshold %s is not an integer >= 1; using %s"):format(table.concat(rejected, ", "), tostring(threshold)))
+  end
   return {
     analyzer_name = analyzer_name,
     scope = scope,

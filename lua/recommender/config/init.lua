@@ -111,6 +111,15 @@ local function validate_enum(opts, field, values, issues)
   end
 end
 
+---Whether `v` is an integer at or above `min`: the rule `setup()` applies to its
+---numeric options, shared with `:Recommender`'s threshold argument. NaN fails it.
+---@param v any
+---@param min integer
+---@return boolean
+function M.is_min_integer(v, min)
+  return type(v) == "number" and v == math.floor(v) and v >= min
+end
+
 ---@internal
 ---Reject a `field` value that isn't an integer at or above `min`, degrading
 ---to the default (ERR-22). Catches wrong type, non-integer, zero, and
@@ -127,7 +136,7 @@ local function validate_min_integer(opts, field, min, issues)
   if v == nil then
     return
   end
-  if type(v) ~= "number" or v ~= math.floor(v) or v < min then
+  if not M.is_min_integer(v, min) then
     issues[#issues + 1] = ("%s %s is not an integer >= %d; using default %s"):format(
       field,
       vim.inspect(v),
