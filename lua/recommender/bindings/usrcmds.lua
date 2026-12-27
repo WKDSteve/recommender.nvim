@@ -600,6 +600,13 @@ local function execute(cfg, replace_mode, pos_args, cwd_flag, flag_threshold)
   end
 
   local bufnr = api.nvim_get_current_buf()
+  -- Only `cfile` scope reads it, and `expand()` raises E446 where there is no
+  -- file name under the cursor; `resolve_cfile` reports the nil.
+  local cfile_raw
+  if req.scope == "cfile" then
+    local ok, name = pcall(vim.fn.expand, "<cfile>")
+    cfile_raw = ok and name or nil
+  end
   ignore_by_buf[bufnr] = ignore_by_buf[bufnr] or {}
 
   ---@type table
@@ -616,7 +623,7 @@ local function execute(cfg, replace_mode, pos_args, cwd_flag, flag_threshold)
     -- Captured now (invocation time), not inside refresh()'s vim.schedule,
     -- so `cfile`/`line` scope reads the cursor/file that was under it when
     -- `:Recommender` was actually called.
-    cfile_raw = vim.fn.expand("<cfile>"),
+    cfile_raw = cfile_raw,
     cursor_line_text = api.nvim_get_current_line(),
   }
 
