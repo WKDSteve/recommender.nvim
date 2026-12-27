@@ -449,4 +449,51 @@ return function(H)
     H.drop_user_command("Recommender", had_command)
     H.ok(ok, err)
   end
+
+  -- :Recommender on an empty line: there is no file name under the cursor, and
+  -- only `cfile` scope may ask for one (E446 otherwise) ------------------------
+  do
+    local rendering = require("recommender.float.rendering")
+    local is_open, close, notify = rendering.is_open, rendering.close, vim.notify
+    local had_command = vim.fn.exists(":Recommender") == 2
+    local messages = {}
+    rendering.is_open = function()
+      return false
+    end
+    rendering.close = function() end
+    vim.notify = function(msg)
+      messages[#messages + 1] = tostring(msg)
+    end
+
+    local function said(text)
+      for _, msg in ipairs(messages) do
+        if msg:find(text, 1, true) then
+          return true
+        end
+      end
+      return false
+    end
+
+    local previous = vim.api.nvim_get_current_buf()
+    local buf = H.scratch({ "" })
+    local ok, err = pcall(function()
+      usrcmds.setup(require("recommender.config").get())
+
+      vim.cmd("Recommender")
+      H.wait_until(function()
+        return said("No suggestions")
+      end, "a bare :Recommender runs through on an empty line")
+
+      vim.cmd("Recommender cfile")
+      H.wait_until(function()
+        return said("no file name under the cursor")
+      end, "cfile scope on an empty line names what is missing")
+    end)
+
+    rendering.is_open, rendering.close, vim.notify = is_open, close, notify
+    H.drop_user_command("Recommender", had_command)
+    vim.api.nvim_set_current_buf(previous)
+    H.wipe(buf)
+    H.ok(ok, tostring(err))
+  end
 end
