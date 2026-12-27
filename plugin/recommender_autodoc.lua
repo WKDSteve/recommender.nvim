@@ -21,7 +21,9 @@ if vim.fn.isdirectory(doc_dir) == 1 and vim.fn.filereadable(tags_file) == 0 then
     local uv = vim.uv or vim.loop
     local cwd = uv.cwd()
     if cwd and uv.chdir(doc_dir) then
-      pcall(vim.cmd, "silent helptags .")
+      pcall(function()
+        vim.cmd("silent helptags .")
+      end)
       uv.chdir(cwd)
     end
   end)

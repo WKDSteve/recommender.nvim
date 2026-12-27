@@ -88,7 +88,7 @@ local function has_append_insert(line)
   local from = 1
   while true do
     local s, e = line:find("table%.insert%s*%(", from)
-    if not s then
+    if not s or not e then
       return false
     end
     if call_arg_count(line, e) ~= 3 then

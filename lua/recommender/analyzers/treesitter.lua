@@ -60,7 +60,7 @@ local function collect_chains(bufnr, bl)
       -- a list of nodes, not a single node -- normalize both shapes so this
       -- keeps working regardless of which one a given Neovim returns.
       local nodes = capture
-      if capture.type ~= nil then
+      if type(capture) == "userdata" then
         nodes = { capture }
       end
       ---@cast nodes TSNode[]
