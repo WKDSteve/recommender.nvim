@@ -443,7 +443,7 @@ Enabled with `-r` or `--replace`. When `Enter` is pressed in the float:
    The cursor ends on the declaration.
    If the window shows another buffer by then, the declaration still goes into
    the replaced buffer, and cursor and focus stay where they are. If that
-   buffer is gone or read-only, a warning shows the declaration instead.
+   buffer is gone or not modifiable, a warning shows the declaration instead.
    A line in the middle of a multi-line table constructor, call or expression
    moves up to where that construct starts (needs a tree-sitter parser for the
    buffer).
