@@ -248,6 +248,8 @@ return function(H)
         { { "0" }, nil, 3, "positional 0" },
         { { "-4" }, nil, 3, "positional -4" },
         { { "nan" }, nil, 3, "positional nan" },
+        { {}, math.huge, 3, "--threshold=inf" },
+        { { "inf" }, nil, 3, "positional inf" },
         { { "2.5" }, nil, 3, "positional 2.5" },
         { { "line" }, 0, 1, "line scope keeps its own default" },
         { { "7" }, 0, 7, "a refused flag leaves a good positional number" },

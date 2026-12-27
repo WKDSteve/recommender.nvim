@@ -112,12 +112,12 @@ local function validate_enum(opts, field, values, issues)
 end
 
 ---Whether `v` is an integer at or above `min`: the rule `setup()` applies to its
----numeric options, shared with `:Recommender`'s threshold argument. NaN fails it.
+---numeric options, shared with `:Recommender`'s threshold argument. NaN and infinity fail it.
 ---@param v any
 ---@param min integer
 ---@return boolean
 function M.is_min_integer(v, min)
-  return type(v) == "number" and v == math.floor(v) and v >= min
+  return type(v) == "number" and v == math.floor(v) and v >= min and v < math.huge
 end
 
 ---@internal
