@@ -92,6 +92,10 @@ syntax tree, not raw file text, so combining it with
 `path`/`cwd`/`cfile`/`line` is a hard error naming the supported analyzers
 instead.
 
+A directory that `cwd`/`path` cannot list (permissions, removed meanwhile) is
+skipped and the rest of the tree is scanned. One warning per scan names the
+count and the first three paths with the reason.
+
 `cwd` and `path` share two config keys that tune the scan (see
 [Configuration](configuration.md)): `cwd_ignore` (directory names skipped at
 any depth; defaults cover `.git`, `node_modules`, `.venv`, etc.; dot

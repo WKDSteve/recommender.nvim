@@ -476,6 +476,9 @@ active analyzer's extensions:
   `javascript`             `*.js`, `*.jsx`, `*.ts`, `*.tsx`
   `python`                 `*.py`
 
+A directory that cannot be listed is skipped and the rest of the tree is
+scanned; one warning per scan names the count and the first three paths.
+
 Each matching file is read from disk (`vim.fn.readfile()`) and every file's
 lines are concatenated into one combined line list before the usual
 count/threshold/alias-format pipeline runs — so a chain's count reflects its

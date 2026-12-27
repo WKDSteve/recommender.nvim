@@ -276,6 +276,67 @@ return function(H)
     H.ok(#seen == 1 and seen[1]:find("bogus", 1, true) ~= nil, "...and one notification naming it")
   end
 
+  -- Directories a scan could not list are named in one warning -----------------
+  do
+    local project = require("recommender.project")
+    local rendering = require("recommender.float.rendering")
+    local progress = require("recommender.util.progress")
+    local saved = {
+      find = project.find_files_async,
+      close = rendering.close,
+      is_open = rendering.is_open,
+      create = progress.create,
+      notify = vim.notify,
+    }
+    local said, finished = {}, false
+    project.find_files_async = function(_, _, _, _, opts)
+      local errors = {}
+      for _, name in ipairs({ "a", "b", "c", "d", "e" }) do
+        errors[#errors + 1] = { path = "/x/" .. name, err = "EACCES: permission denied: /x/" .. name }
+      end
+      opts.on_done({}, false, errors)
+      finished = true
+    end
+    rendering.close = function() end
+    rendering.is_open = function()
+      return false
+    end
+    progress.create = function()
+      return nil
+    end
+    vim.notify = function(msg)
+      said[#said + 1] = msg
+    end
+
+    local had_command = vim.fn.exists(":Recommender") == 2
+    local buf = H.scratch({ "vim.api.a()" })
+    local ok, err = pcall(function()
+      usrcmds.setup({ threshold = 2, cwd_ignore = {}, cwd_max_files = 0 })
+      vim.cmd("Recommender cwd")
+      H.wait_until(function()
+        return finished
+      end, "the cwd scan ran")
+      vim.wait(50)
+      local warnings = {}
+      for _, msg in ipairs(said) do
+        if msg:find("could not list", 1, true) then
+          warnings[#warnings + 1] = msg
+        end
+      end
+      H.eq(#warnings, 1, "one warning for all of them: " .. table.concat(said, " | "))
+      local want = "cwd scan could not list 5 directories: /x/a (EACCES), /x/b (EACCES), /x/c (EACCES) and 2 more"
+      H.ok(warnings[1]:find(want, 1, true), warnings[1])
+    end)
+    project.find_files_async = saved.find
+    rendering.close = saved.close
+    rendering.is_open = saved.is_open
+    progress.create = saved.create
+    vim.notify = saved.notify
+    H.drop_user_command("Recommender", had_command)
+    H.wipe(buf)
+    H.ok(ok, err)
+  end
+
   -- A scan still in flight is superseded by whatever comes next ---------------
   -- A `cwd` scan finishes on a later tick. A newer invocation (or closing the
   -- float with the command) must win over it, or the old results replace it.

@@ -351,6 +351,34 @@ local function cancel_scan()
   _scan_generation = _scan_generation + 1
 end
 
+---How many unlisted directories a scan names; the rest is only counted.
+local MAX_NAMED_SCAN_ERRORS = 3
+
+---@internal
+---One warning for every directory the walk could not list, so "no suggestions"
+---and "parts of the tree were never read" do not look identical (ERR-11).
+---@param scope string
+---@param errors Recommender.ScanError[]|nil
+local function report_scan_errors(scope, errors)
+  if not errors or #errors == 0 then
+    return
+  end
+  local named = {}
+  for i = 1, math.min(#errors, MAX_NAMED_SCAN_ERRORS) do
+    named[i] = ("%s (%s)"):format(errors[i].path, errors[i].err:match("^(%u+):") or errors[i].err)
+  end
+  local more = #errors - #named
+  notify.warn(
+    ("%s scan could not list %d director%s: %s%s"):format(
+      scope,
+      #errors,
+      #errors == 1 and "y" or "ies",
+      table.concat(named, ", "),
+      more > 0 and (" and %d more"):format(more) or ""
+    )
+  )
+end
+
 ---@internal
 ---Step 2, cwd/path scope: walk the directory and read the files, both async,
 ---with a `config.progress_style` indicator tracking the whole thing -- see
@@ -449,7 +477,8 @@ local function scan_tree(state, cfg, req, analyzer)
         handle:update({ text = ("scanning directories (%d found, %d files)"):format(dirs_scanned, files_found) })
       end
     end,
-    on_done = function(paths, truncated)
+    on_done = function(paths, truncated, errors)
+      report_scan_errors(req.scope, errors)
       if #paths == 0 then
         if _active_progress_handle == handle then
           _active_progress_handle = nil
