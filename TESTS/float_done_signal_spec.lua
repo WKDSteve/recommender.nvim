@@ -178,6 +178,35 @@ return function(H)
     )
   end
 
+  -- The target window shows another buffer by the time the run ends: the alias stays with the replaced buffer -----
+  do
+    local win, buf = target({ "vim.x()" })
+    local other = api.nvim_create_buf(false, true)
+    created[#created + 1] = other
+    api.nvim_buf_set_lines(other, 0, -1, false, { "unrelated" })
+
+    fa.register_replace_finish(win, { "vim.x()" }, "local x = vim.x", { signal = true, old = "vim.x" })
+    api.nvim_win_set_buf(win, other)
+    fire({ reason = "applied", applied = true, files = 1, spots = 1, old = "vim.x", new = "x" })
+    H.eq(lines_of(other), "unrelated", "signal: the buffer now in the window is not touched")
+    H.eq(lines_of(buf), "local x = vim.x|vim.x()", "signal: the declaration goes into the replaced buffer")
+
+    -- the heuristic path: nothing was replaced, so switching buffers is no change
+    api.nvim_win_set_buf(win, buf)
+    api.nvim_buf_set_lines(buf, 0, -1, false, { "vim.y()" })
+    fa.register_replace_finish(win, { "vim.y()" }, "ALIAS", {
+      signal = false,
+      start_timeout_ms = 20,
+      on_unrecognised = function() end,
+    })
+    api.nvim_win_set_buf(win, other)
+    vim.wait(80, function()
+      return false
+    end, 5)
+    H.eq(lines_of(other), "unrelated", "fallback: another buffer in the window does not count as a change")
+    H.eq(lines_of(buf), "vim.y()", "fallback: and nothing was replaced, so nothing is declared")
+  end
+
   for _, buf in ipairs(created) do
     pcall(api.nvim_buf_delete, buf, { force = true })
   end
