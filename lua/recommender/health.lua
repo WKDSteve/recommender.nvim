@@ -101,7 +101,9 @@ function M.check()
     vim.health.info("which-key not installed (optional; only labels the <leader>lr group)")
   end
 
-  if cfg.keymaps ~= false then
+  if type(cfg.keymaps) == "table" then
+    vim.health.ok("keymaps enabled, with your overrides (config.keymaps)")
+  elseif cfg.keymaps ~= false then
     vim.health.ok(
       "keymaps enabled (default) — <leader>lra, <leader>lR, <leader>lrr, <leader>lrt, <leader>lrj, "
         .. "<leader>lrp, <leader>lrh, <leader>lrc bound"
