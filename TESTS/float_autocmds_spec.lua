@@ -22,7 +22,7 @@ return function(H)
   local fa = require("recommender.float.autocmds")
   local api = vim.api
 
-  local BACKENDS = { "TelescopePrompt", "fzf" }
+  local BACKENDS = { "TelescopePrompt", "fzf", "pickers_input", "lib-kit-picker-prompt" }
   local orig_buf = api.nvim_get_current_buf()
 
   local created = {} ---@type integer[]

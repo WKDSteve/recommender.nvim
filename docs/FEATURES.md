@@ -191,7 +191,8 @@ for it reports `applied`, whatever picker or layout was used. The window
 detection below is the fallback for an older replacer.nvim.
 Detection of "the replace finished" is event-driven: a one-shot `WinClosed`
 autocmd watches for the picker window of either replacer.nvim backend
-closing (Telescope's `TelescopePrompt`, fzf-lua's `fzf` terminal), checks the
+closing (Telescope's `TelescopePrompt`, fzf-lua's `fzf` terminal; also the
+prompt of the pickers.nvim and lib.nvim pickers), checks the
 buffer a moment later (both backends apply after closing the window), and
 removes itself. It keeps waiting while the picker session goes on: a picker
 reopened by replace-and-reopen, or the apply-all confirmation (the alias goes

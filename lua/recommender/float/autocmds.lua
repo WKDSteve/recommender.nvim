@@ -8,9 +8,11 @@
 ---
 ---:Replace (replacer.nvim) opens a picker over the matches; the alias line is
 ---inserted once that picker's window closes and the target buffer changed.
----Both picker backends of replacer.nvim are recognised by the filetype of the
----closing window's buffer: Telescope's prompt (`TelescopePrompt`) and
----fzf-lua's terminal window (`fzf`). Both close the window *before* running
+---The picker is recognised by the filetype of the closing window's buffer:
+---Telescope's prompt (`TelescopePrompt`) and fzf-lua's terminal window (`fzf`),
+---the two backends of replacer.nvim, and the prompt of the own engine of
+---pickers.nvim (`pickers_input`) or of the lib.nvim picker
+---(`lib-kit-picker-prompt`), which answer a `lib.nvim.pick` list. All close the window *before* running
 ---the chosen action (the apply), and replace-and-reopen schedules the new
 ---picker only after that apply, so the change check runs two ticks later.
 ---replacer's apply-all confirmation (a lib.nvim confirm float, default
@@ -27,6 +29,8 @@ local autocmd = require("lib.nvim.bindings.autocmd")
 M.PICKER_FILETYPES = {
   TelescopePrompt = "telescope",
   fzf = "fzf-lua",
+  pickers_input = "pickers.nvim",
+  ["lib-kit-picker-prompt"] = "lib.nvim",
 }
 
 ---How long to wait for :Replace to open a picker (or change the buffer)
@@ -45,7 +49,7 @@ local function is_picker_buf(buf)
   return api.nvim_buf_is_valid(buf) and M.PICKER_FILETYPES[vim.bo[buf].filetype] ~= nil
 end
 
----True when `winid` shows a :Replace picker window (Telescope prompt or fzf-lua).
+---True when `winid` shows a :Replace picker window (one of `M.PICKER_FILETYPES`).
 ---@param winid integer
 ---@return boolean
 function M.is_picker_win(winid)
@@ -322,7 +326,7 @@ function M.register_replace_heuristic(target_win, buf_snapshot, alias_text, opts
     finish()
     drop_anchor(anchor)
     local msg = string.format(
-      "replace mode: :Replace opened no picker this plugin recognises (supported: Telescope, fzf-lua) "
+      "replace mode: :Replace opened no picker this plugin recognises (supported: Telescope, fzf-lua, pickers.nvim, the lib.nvim picker) "
         .. "or found no matches -- alias not inserted: %s",
       alias_text
     )

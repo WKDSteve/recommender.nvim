@@ -427,7 +427,8 @@ Enabled with `-r` or `--replace`. When `Enter` is pressed in the float:
    When the declaration names a shared prefix (`local api = vim.api` for
    `vim.api.nvim_x`, treesitter analyzer), the members stay: `api.nvim_x`.
 3. Temporary autocmds (`WinClosed` and `FileType`) detect when the replace
-   picker closes (a TelescopePrompt window, or fzf-lua's `fzf` window). A
+   picker closes (a TelescopePrompt window, fzf-lua's `fzf` window, or the
+   prompt of the pickers.nvim or lib.nvim picker). A
    picker reopened by replace-and-reopen, or the apply-all confirmation, is
    waited for.
    Cancelled: nothing is inserted. No recognised picker within 5 seconds and

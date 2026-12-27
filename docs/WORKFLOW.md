@@ -87,7 +87,8 @@ the `javascript` and `perf` analyzers, whose suggestions are not a
 How "over" is detected depends on the provider. A replacer.nvim that publishes
 `User ReplacerDone` reports it itself, whatever picker it used. Otherwise a
 `WinClosed` autocmd watches for the picker window (Telescope's
-`TelescopePrompt` or fzf-lua's `fzf` window) — a `:Replace` implementation with
+`TelescopePrompt`, fzf-lua's `fzf` window, or the prompt of the pickers.nvim or
+lib.nvim picker) — a `:Replace` implementation with
 another picker won't trigger the follow-up insert; after 5 seconds a warning
 says so. Worth confirming once with whatever `:Replace` provider you actually
 use, rather than assuming any drop-in works.
