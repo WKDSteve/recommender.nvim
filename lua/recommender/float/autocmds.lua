@@ -172,18 +172,32 @@ end
 ---first line :Replace changed when that comes earlier -- the declaration must precede every use it now serves.
 ---A row in the middle of a multi-line construct moves up to where that construct starts.
 ---The cursor goes to the declaration, as `nvim_put` would have left it.
+---When the window shows another buffer by now, the declaration still goes into the buffer :Replace ran in, and
+---neither that other buffer nor the focus is touched.
 ---@param target_win integer
 ---@param anchor Recommender.ReplaceAnchor|nil
 ---@param alias_text string
 ---@return nil
 local function insert_alias(target_win, anchor, alias_text)
-  api.nvim_set_current_win(target_win)
   local buf = api.nvim_win_get_buf(target_win)
-  if not anchor or anchor.buf ~= buf or not api.nvim_buf_is_valid(buf) then
+  if not anchor then
+    api.nvim_set_current_win(target_win)
     api.nvim_put({ alias_text }, "l", false, true)
     return
   end
-  local row = api.nvim_win_get_cursor(target_win)[1] - 1
+  local shown = anchor.buf == buf
+  buf = anchor.buf
+  if not api.nvim_buf_is_loaded(buf) or not vim.bo[buf].modifiable then
+    require("recommender.util.notify")
+      .create("[recommender]")
+      .warn(("replace mode: the replaced buffer is gone or read-only -- alias not inserted: %s"):format(alias_text))
+    return
+  end
+  if shown then
+    api.nvim_set_current_win(target_win)
+  end
+  -- hidden: the last changed line bounds the search below, not the cursor of another buffer
+  local row = shown and api.nvim_win_get_cursor(target_win)[1] - 1 or 0
   if anchor.mark then
     local pos = api.nvim_buf_get_extmark_by_id(buf, NS, anchor.mark, {})
     if pos[1] then
@@ -200,7 +214,9 @@ local function insert_alias(target_win, anchor, alias_text)
   end
   row = statement_row(buf, row)
   api.nvim_buf_set_lines(buf, row, row, false, { alias_text })
-  api.nvim_win_set_cursor(target_win, { row + 1, 0 })
+  if shown then
+    api.nvim_win_set_cursor(target_win, { row + 1, 0 })
+  end
 end
 
 ---@internal
@@ -254,8 +270,9 @@ function M.register_replace_heuristic(target_win, buf_snapshot, alias_text, opts
       finish()
       return true
     end
-    local buf = api.nvim_win_get_buf(target_win)
-    if not api.nvim_buf_is_valid(buf) or not buf_changed(buf, buf_snapshot) then
+    -- The replaced buffer, not whatever the window shows by now: a switch is no change.
+    local buf = anchor and anchor.buf or api.nvim_win_get_buf(target_win)
+    if not api.nvim_buf_is_loaded(buf) or not buf_changed(buf, buf_snapshot) then
       return false
     end
     finish()
