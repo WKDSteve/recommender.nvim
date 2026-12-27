@@ -28,7 +28,9 @@ act on the suggestions without leaving the float.
 `regex` and `treesitter` both target Lua; `javascript` and `python` are
 separate regex-based backends for JS/TS and Python respectively. These four
 count occurrences of dotted chains (`vim.api`, `table.insert`, …) and feed
-the same suggestion float.
+the same suggestion float. Where a chain ends in a JavaScript reserved word
+(`axios.delete`), the `javascript` analyzer names the alias after the whole
+chain (`axios_delete`).
 
 - **Module:** `analyzers/regex.lua`, `analyzers/treesitter.lua`, `analyzers/javascript.lua`, `analyzers/python.lua`
 - **Usercmds:** `:Recommender treesitter`, `:Recommender javascript`, `:Recommender python` ([commands](BINDINGS.md#user-commands))
