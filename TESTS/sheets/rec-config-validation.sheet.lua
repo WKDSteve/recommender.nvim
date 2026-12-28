@@ -14,6 +14,8 @@ return {
       function _G.health(opts)
         require("recommender").setup(opts)
         vim.cmd("checkhealth recommender")
+        -- Neovim 0.13 runs the checks in a task and sets the filetype once the report is written
+        vim.wait(10000, function() return vim.bo.filetype == "checkhealth" end, 10)
         local report = _G.text()
         vim.cmd("bwipeout!")
         vim.api.nvim_set_current_buf(_G.source)
